@@ -24,11 +24,26 @@ async function api(path, options = {}) {
   const headers = { ...(options.headers || {}) };
   if (options.body !== undefined) headers['Content-Type'] = 'application/json';
   if (!['GET', 'HEAD'].includes(method) && csrfToken) headers['X-CSRF-Token'] = csrfToken;
-  const response = await fetch(path, {
-    method, headers, credentials: 'same-origin',
-    body: options.body === undefined ? undefined : JSON.stringify(options.body)
-  });
-  const data = await response.json().catch(() => ({}));
+  const send = async () => {
+    const response = await fetch(path, {
+      method, headers, credentials: 'same-origin',
+      body: options.body === undefined ? undefined : JSON.stringify(options.body)
+    });
+    const data = await response.json().catch(() => ({}));
+    return { response, data };
+  };
+  let { response, data } = await send();
+  if (response.status === 403 && data.error === 'Security token expired. Refresh and try again.' && !['GET', 'HEAD'].includes(method)) {
+    const sessionResponse = await fetch('/api/auth/session', { credentials: 'same-origin', cache: 'no-store' });
+    const session = await sessionResponse.json().catch(() => ({}));
+    if (!sessionResponse.ok || !session.authenticated || typeof session.csrfToken !== 'string') {
+      csrfToken = '';
+      throw new Error('Session expired. Sign in again and retry.');
+    }
+    csrfToken = session.csrfToken;
+    headers['X-CSRF-Token'] = csrfToken;
+    ({ response, data } = await send());
+  }
   if (!response.ok) throw new Error(data.error || `Request failed (${response.status})`);
   return data;
 }

@@ -114,6 +114,7 @@ async function request(route, options = {}) {
     body: { email: 'attacker@example.com', password: 'A-strong-test-pass-123' }
   });
   assert.equal(crossOrigin.response.status, 403, 'cross-origin auth requests must remain blocked');
+  assert.match(crossOrigin.data.error, /PUBLIC_ORIGIN/);
   await new Promise(resolve => setTimeout(resolve, 10));
   assert.match(logs, /\[UJ AI origin rejected\]/);
   assert.match(logs, new RegExp(`"method":"POST"`));
