@@ -1,9 +1,10 @@
-const CACHE_NAME = 'uj-ai-shell-v4-network-first-1';
+const CACHE_NAME = 'uj-ai-shell-v5-native-api-1';
 const APP_SHELL = [
   '/',
   '/index.html',
   '/app.css',
   '/app.js',
+  '/app-config.js',
   '/manifest.webmanifest',
   '/icon.svg',
   '/icon-192.png',
