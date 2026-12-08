@@ -1,4 +1,4 @@
-const CACHE_NAME = 'uj-ai-shell-v6-medical-library-1';
+const CACHE_NAME = 'uj-ai-shell-v7-ai-tools-1';
 const APP_SHELL = [
   '/',
   '/index.html',
@@ -6,6 +6,7 @@ const APP_SHELL = [
   '/app.js',
   '/app-config.js',
   '/medical-books.json',
+  '/ai-tools.json',
   '/manifest.webmanifest',
   '/icon.svg',
   '/icon-192.png',
