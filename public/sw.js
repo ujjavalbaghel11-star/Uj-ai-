@@ -1,10 +1,12 @@
-const CACHE_NAME = 'uj-ai-shell-v8-autonomous-chat-1';
+const CACHE_NAME = 'uj-ai-shell-v9-avatar-background-1';
 const APP_SHELL = [
   '/',
   '/index.html',
   '/app.css',
   '/app.js',
   '/app-config.js',
+  '/images/uj-avatar.jpg',
+  '/images/uj-background.svg',
   '/medical-books.json',
   '/manifest.webmanifest',
   '/icon.svg',
