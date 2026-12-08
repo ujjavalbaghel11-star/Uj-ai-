@@ -203,7 +203,7 @@ async function request(route, options = {}) {
   csrfToken = '';
   assert.equal((await request('/api/chats')).response.status, 401);
 
-  const login = await request('/api/auth/login', { method: 'POST', csrf: false, body: { email: 'tester@example.com', password: 'A-new-strong-password-456' } });
+  const login = await request('/api/auth/login', { method: 'POST', csrf: false, body: { email: 'tester@example.com', password: 'A-strong-test-pass-123' } });
   assert.equal(login.response.status, 200);
   const syncedChats = await request('/api/chats');
   assert.equal(syncedChats.response.status, 200);
