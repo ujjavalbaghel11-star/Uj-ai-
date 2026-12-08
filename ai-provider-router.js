@@ -18,6 +18,7 @@ export function chooseProviderOrder({ message = '', mode = 'personal', available
   const preferred = PROVIDER_ORDER_BY_TASK[task];
   const configured = String(configuredOrder || '').split(',').map(name => name.trim().toLowerCase()).filter(Boolean);
   const unique = [...new Set([...preferred, ...configured])];
-  const ready = unique.filter(name => available[name] === true);
+  const supported = new Set(PROVIDER_ORDER_BY_TASK.general);
+  const ready = unique.filter(name => supported.has(name) && available[name] === true);
   return ready;
 }
