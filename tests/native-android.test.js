@@ -8,6 +8,8 @@ test('Capacitor Android shell is configured for the UJ AI app', () => {
   const manifest = read('../android/app/src/main/AndroidManifest.xml');
   const activity = read('../android/app/src/main/java/com/ujai/app/MainActivity.java');
   const gradle = read('../android/app/build.gradle');
+  const config = read('../public/app-config.js');
+  const html = read('../public/index.html');
   assert.match(manifest, /android\.permission\.INTERNET/);
   assert.match(manifest, /android\.permission\.RECORD_AUDIO/);
   assert.match(manifest, /android\.intent\.action\.MAIN/);
