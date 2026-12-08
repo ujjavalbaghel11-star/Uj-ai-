@@ -431,6 +431,14 @@ async function handle(req, res) {
       json(res, 503, { error: 'Google sign-in अभी इस build में उपलब्ध नहीं है। Email और password से sign in करें।' });
       return;
     }
+    if (pathname === '/api/auth/password/forgot' && req.method === 'POST') {
+      json(res, 503, { error: 'Password reset email service अभी configure नहीं है।' });
+      return;
+    }
+    if (pathname === '/api/auth/password/reset' && req.method === 'POST') {
+      json(res, 503, { error: 'Password reset email service अभी configure नहीं है।' });
+      return;
+    }
     if (pathname === '/api/theme/generate-image' && req.method === 'POST') {
       const session = getSession(req);
       if (!authRequired(res, session)) return;
