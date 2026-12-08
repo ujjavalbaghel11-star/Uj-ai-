@@ -1,0 +1,546 @@
+{
+  "version": 1,
+  "updated": "2026-12-08",
+  "note": "Curated starter directory, not an exhaustive list. Listings point to official sites where possible. Availability, pricing, API access and terms can change.",
+  "items": [
+    {
+      "name": "ChatGPT",
+      "category": "chat",
+      "description": "General-purpose chat, reasoning, writing and multimodal AI.",
+      "url": "https://chatgpt.com",
+      "type": "Hosted AI",
+      "tags": [
+        "Chat",
+        "Reasoning"
+      ]
+    },
+    {
+      "name": "OpenAI API",
+      "category": "chat",
+      "description": "API platform for integrating supported OpenAI models into UJ AI.",
+      "url": "https://platform.openai.com",
+      "type": "API",
+      "tags": [
+        "Models",
+        "Integration"
+      ]
+    },
+    {
+      "name": "Gemini",
+      "category": "chat",
+      "description": "Google AI assistant for chat, reasoning and multimodal tasks.",
+      "url": "https://gemini.google.com",
+      "type": "Hosted AI",
+      "tags": [
+        "Chat",
+        "Multimodal"
+      ]
+    },
+    {
+      "name": "Gemini API",
+      "category": "chat",
+      "description": "Official API for adding supported Gemini models to applications.",
+      "url": "https://ai.google.dev",
+      "type": "API",
+      "tags": [
+        "Models",
+        "Integration"
+      ]
+    },
+    {
+      "name": "Claude",
+      "category": "chat",
+      "description": "Assistant focused on writing, analysis and coding.",
+      "url": "https://claude.ai",
+      "type": "Hosted AI",
+      "tags": [
+        "Chat",
+        "Reasoning"
+      ]
+    },
+    {
+      "name": "Anthropic API",
+      "category": "chat",
+      "description": "Official Claude API and developer documentation.",
+      "url": "https://docs.anthropic.com",
+      "type": "API",
+      "tags": [
+        "Models",
+        "Integration"
+      ]
+    },
+    {
+      "name": "Meta AI",
+      "category": "chat",
+      "description": "Meta's consumer AI assistant and multimodal experiences.",
+      "url": "https://www.meta.ai",
+      "type": "Hosted AI",
+      "tags": [
+        "Chat",
+        "Assistant"
+      ]
+    },
+    {
+      "name": "Llama",
+      "category": "open",
+      "description": "Open model family that can be run through supported local or hosted runtimes.",
+      "url": "https://www.llama.com",
+      "type": "Open model",
+      "tags": [
+        "Local",
+        "LLM"
+      ]
+    },
+    {
+      "name": "DeepSeek",
+      "category": "chat",
+      "description": "Chat and reasoning models with official web and API offerings.",
+      "url": "https://www.deepseek.com",
+      "type": "Hosted AI / API",
+      "tags": [
+        "Chat",
+        "Reasoning"
+      ]
+    },
+    {
+      "name": "Mistral AI",
+      "category": "chat",
+      "description": "Assistant and model platform with API access.",
+      "url": "https://mistral.ai",
+      "type": "Hosted AI / API",
+      "tags": [
+        "Chat",
+        "Models"
+      ]
+    },
+    {
+      "name": "Cohere",
+      "category": "chat",
+      "description": "Enterprise language models and retrieval-focused APIs.",
+      "url": "https://cohere.com",
+      "type": "API",
+      "tags": [
+        "Enterprise",
+        "RAG"
+      ]
+    },
+    {
+      "name": "Grok",
+      "category": "chat",
+      "description": "xAI assistant and model platform.",
+      "url": "https://grok.com",
+      "type": "Hosted AI",
+      "tags": [
+        "Chat",
+        "Reasoning"
+      ]
+    },
+    {
+      "name": "Qwen",
+      "category": "open",
+      "description": "Alibaba model family with hosted and open-weight options.",
+      "url": "https://qwen.ai",
+      "type": "Hosted AI / open models",
+      "tags": [
+        "LLM",
+        "Multilingual"
+      ]
+    },
+    {
+      "name": "Perplexity",
+      "category": "search",
+      "description": "AI search and answer engine with source links.",
+      "url": "https://www.perplexity.ai",
+      "type": "Hosted AI",
+      "tags": [
+        "Research",
+        "Search"
+      ]
+    },
+    {
+      "name": "Microsoft Copilot",
+      "category": "work",
+      "description": "Microsoft AI assistant across supported productivity experiences.",
+      "url": "https://copilot.microsoft.com",
+      "type": "Hosted AI",
+      "tags": [
+        "Productivity",
+        "Assistant"
+      ]
+    },
+    {
+      "name": "Hugging Face",
+      "category": "open",
+      "description": "Hub for discovering models, datasets, demos and developer tools.",
+      "url": "https://huggingface.co",
+      "type": "Open ecosystem",
+      "tags": [
+        "Models",
+        "Datasets"
+      ]
+    },
+    {
+      "name": "Ollama",
+      "category": "open",
+      "description": "Run supported open models locally on compatible devices.",
+      "url": "https://ollama.com",
+      "type": "Local runtime",
+      "tags": [
+        "Local",
+        "LLM"
+      ]
+    },
+    {
+      "name": "LM Studio",
+      "category": "open",
+      "description": "Desktop app for discovering and running compatible local models.",
+      "url": "https://lmstudio.ai",
+      "type": "Local runtime",
+      "tags": [
+        "Local",
+        "LLM"
+      ]
+    },
+    {
+      "name": "Stability AI",
+      "category": "image",
+      "description": "Image generation models and developer offerings.",
+      "url": "https://stability.ai",
+      "type": "Hosted AI / API",
+      "tags": [
+        "Image",
+        "Generation"
+      ]
+    },
+    {
+      "name": "Midjourney",
+      "category": "image",
+      "description": "AI image creation platform.",
+      "url": "https://www.midjourney.com",
+      "type": "Hosted AI",
+      "tags": [
+        "Image",
+        "Design"
+      ]
+    },
+    {
+      "name": "Adobe Firefly",
+      "category": "image",
+      "description": "Generative image and creative tools from Adobe.",
+      "url": "https://firefly.adobe.com",
+      "type": "Hosted AI",
+      "tags": [
+        "Image",
+        "Design"
+      ]
+    },
+    {
+      "name": "Canva Magic Studio",
+      "category": "image",
+      "description": "AI-assisted design and content creation inside Canva.",
+      "url": "https://www.canva.com/magic/",
+      "type": "Hosted AI",
+      "tags": [
+        "Design",
+        "Image"
+      ]
+    },
+    {
+      "name": "Ideogram",
+      "category": "image",
+      "description": "Image generation and design with text-rendering features.",
+      "url": "https://ideogram.ai",
+      "type": "Hosted AI",
+      "tags": [
+        "Image",
+        "Design"
+      ]
+    },
+    {
+      "name": "Leonardo AI",
+      "category": "image",
+      "description": "Image generation and creative asset workflows.",
+      "url": "https://leonardo.ai",
+      "type": "Hosted AI",
+      "tags": [
+        "Image",
+        "Design"
+      ]
+    },
+    {
+      "name": "Runway",
+      "category": "video",
+      "description": "AI video generation and creative video tools.",
+      "url": "https://runwayml.com",
+      "type": "Hosted AI",
+      "tags": [
+        "Video",
+        "Generation"
+      ]
+    },
+    {
+      "name": "Pika",
+      "category": "video",
+      "description": "AI video creation and editing platform.",
+      "url": "https://pika.art",
+      "type": "Hosted AI",
+      "tags": [
+        "Video",
+        "Generation"
+      ]
+    },
+    {
+      "name": "HeyGen",
+      "category": "video",
+      "description": "AI avatar videos, translation and presenter workflows.",
+      "url": "https://www.heygen.com",
+      "type": "Hosted AI",
+      "tags": [
+        "Avatar",
+        "Video"
+      ]
+    },
+    {
+      "name": "Synthesia",
+      "category": "video",
+      "description": "AI presenter and training video creation platform.",
+      "url": "https://www.synthesia.io",
+      "type": "Hosted AI",
+      "tags": [
+        "Avatar",
+        "Video"
+      ]
+    },
+    {
+      "name": "ElevenLabs",
+      "category": "audio",
+      "description": "AI voice generation, speech and audio tools.",
+      "url": "https://elevenlabs.io",
+      "type": "Hosted AI / API",
+      "tags": [
+        "Voice",
+        "Audio"
+      ]
+    },
+    {
+      "name": "OpenAI Whisper",
+      "category": "audio",
+      "description": "Speech recognition model and speech-to-text tooling.",
+      "url": "https://github.com/openai/whisper",
+      "type": "Open source",
+      "tags": [
+        "Speech",
+        "Transcription"
+      ]
+    },
+    {
+      "name": "Suno",
+      "category": "audio",
+      "description": "AI music creation service.",
+      "url": "https://suno.com",
+      "type": "Hosted AI",
+      "tags": [
+        "Music",
+        "Audio"
+      ]
+    },
+    {
+      "name": "DeepL",
+      "category": "work",
+      "description": "Translation and writing assistance tools.",
+      "url": "https://www.deepl.com",
+      "type": "Hosted AI",
+      "tags": [
+        "Translation",
+        "Writing"
+      ]
+    },
+    {
+      "name": "Cursor",
+      "category": "code",
+      "description": "AI-assisted code editor and development workflows.",
+      "url": "https://cursor.com",
+      "type": "Developer tool",
+      "tags": [
+        "Coding",
+        "IDE"
+      ]
+    },
+    {
+      "name": "GitHub Copilot",
+      "category": "code",
+      "description": "AI coding assistant integrated with supported developer tools.",
+      "url": "https://github.com/features/copilot",
+      "type": "Developer tool",
+      "tags": [
+        "Coding",
+        "IDE"
+      ]
+    },
+    {
+      "name": "Replit",
+      "category": "code",
+      "description": "Cloud development environment with AI app-building assistance.",
+      "url": "https://replit.com",
+      "type": "Developer platform",
+      "tags": [
+        "Coding",
+        "Apps"
+      ]
+    },
+    {
+      "name": "v0",
+      "category": "code",
+      "description": "AI-assisted UI and web application generation.",
+      "url": "https://v0.dev",
+      "type": "Developer tool",
+      "tags": [
+        "Coding",
+        "UI"
+      ]
+    },
+    {
+      "name": "Lovable",
+      "category": "code",
+      "description": "AI-assisted full-stack app prototyping and development.",
+      "url": "https://lovable.dev",
+      "type": "Developer tool",
+      "tags": [
+        "Coding",
+        "Apps"
+      ]
+    },
+    {
+      "name": "NotebookLM",
+      "category": "search",
+      "description": "Research and study assistant grounded in sources you provide.",
+      "url": "https://notebooklm.google.com",
+      "type": "Hosted AI",
+      "tags": [
+        "Research",
+        "Study"
+      ]
+    },
+    {
+      "name": "Elicit",
+      "category": "search",
+      "description": "AI-assisted literature discovery and research workflows.",
+      "url": "https://elicit.com",
+      "type": "Hosted AI",
+      "tags": [
+        "Research",
+        "Papers"
+      ]
+    },
+    {
+      "name": "Consensus",
+      "category": "search",
+      "description": "Research search engine for exploring scientific literature.",
+      "url": "https://consensus.app",
+      "type": "Hosted AI",
+      "tags": [
+        "Research",
+        "Papers"
+      ]
+    },
+    {
+      "name": "Wolfram|Alpha",
+      "category": "search",
+      "description": "Computational knowledge engine for math and science queries.",
+      "url": "https://www.wolframalpha.com",
+      "type": "Online tool",
+      "tags": [
+        "Math",
+        "Science"
+      ]
+    },
+    {
+      "name": "n8n",
+      "category": "work",
+      "description": "Workflow automation platform with AI integrations.",
+      "url": "https://n8n.io",
+      "type": "Automation",
+      "tags": [
+        "Workflows",
+        "Agents"
+      ]
+    },
+    {
+      "name": "Zapier",
+      "category": "work",
+      "description": "Connect apps and automate workflows with supported AI features.",
+      "url": "https://zapier.com",
+      "type": "Automation",
+      "tags": [
+        "Workflows",
+        "Agents"
+      ]
+    },
+    {
+      "name": "Make",
+      "category": "work",
+      "description": "Visual automation platform for connecting services and AI workflows.",
+      "url": "https://www.make.com",
+      "type": "Automation",
+      "tags": [
+        "Workflows",
+        "Agents"
+      ]
+    },
+    {
+      "name": "OWASP",
+      "category": "security",
+      "description": "Defensive application-security guidance and learning resources; not an offensive AI service.",
+      "url": "https://owasp.org",
+      "type": "Security education",
+      "tags": [
+        "Defensive",
+        "Learning"
+      ]
+    },
+    {
+      "name": "PortSwigger Web Security Academy",
+      "category": "security",
+      "description": "Free, authorized web-security training labs for defensive learning.",
+      "url": "https://portswigger.net/web-security",
+      "type": "Security education",
+      "tags": [
+        "Labs",
+        "Authorized"
+      ]
+    },
+    {
+      "name": "TryHackMe",
+      "category": "security",
+      "description": "Guided cybersecurity learning in authorized practice environments.",
+      "url": "https://tryhackme.com",
+      "type": "Security education",
+      "tags": [
+        "Labs",
+        "Authorized"
+      ]
+    },
+    {
+      "name": "WHO Digital Health",
+      "category": "health",
+      "description": "Public health and digital-health information; educational reference, not diagnosis.",
+      "url": "https://www.who.int/health-topics/digital-health",
+      "type": "Health reference",
+      "tags": [
+        "Education",
+        "Health"
+      ]
+    },
+    {
+      "name": "Abusive or illegal AI systems",
+      "category": "security",
+      "description": "Safety information about risks, warning signs and defensive reporting. UJ AI will not link to or enable criminal services, malware, fraud, impersonation or unauthorized access.",
+      "url": "https://www.cisa.gov/secure-our-world",
+      "type": "Safety information",
+      "tags": [
+        "Risk awareness",
+        "Defensive"
+      ]
+    }
+  ]
+}
