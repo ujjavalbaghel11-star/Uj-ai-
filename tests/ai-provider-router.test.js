@@ -79,3 +79,17 @@ test('routes automatically across configured Claude and DeepSeek adapters', () =
     available: { anthropic: true, deepseek: true, gemini: false, openai: false }
   }), ['deepseek', 'anthropic']);
 });
+
+test('UJ avatar and custom background assets are wired into the main chat shell', async () => {
+  const [html, app, css, sw] = await Promise.all([
+    readFile(new URL('../public/index.html', import.meta.url), 'utf8'),
+    readFile(new URL('../public/app.js', import.meta.url), 'utf8'),
+    readFile(new URL('../public/app.css', import.meta.url), 'utf8'),
+    readFile(new URL('../public/sw.js', import.meta.url), 'utf8')
+  ]);
+  assert.match(html, /welcome-orb|uj-avatar/);
+  assert.match(app, /\/images\/uj-avatar\.jpg/);
+  assert.match(css, /\/images\/uj-background\.svg/);
+  assert.match(sw, /\/images\/uj-avatar\.jpg/);
+  assert.match(sw, /\/images\/uj-background\.svg/);
+});
