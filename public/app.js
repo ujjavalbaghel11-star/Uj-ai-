@@ -27,8 +27,8 @@ async function api(path, options = {}) {
   if (options.body !== undefined) headers['Content-Type'] = 'application/json';
   if (!['GET', 'HEAD'].includes(method) && csrfToken) headers['X-CSRF-Token'] = csrfToken;
   const send = async () => {
-    const response = await fetch(path, {
-      method, headers, credentials: 'same-origin',
+    const response = await fetch(apiUrl(path), {
+      method, headers, credentials: 'include',
       body: options.body === undefined ? undefined : JSON.stringify(options.body)
     });
     const data = await response.json().catch(() => ({}));
