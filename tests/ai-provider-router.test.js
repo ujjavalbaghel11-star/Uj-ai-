@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
 import { chooseProviderOrder } from '../ai-provider-router.js';
 
 test('uses the task-appropriate configured provider first', () => {
@@ -37,4 +38,16 @@ test('does not return unavailable or unknown providers', () => {
     available: { gemini: true, openai: false, unknown: true },
     configuredOrder: 'unknown,openai'
   }), ['gemini']);
+});
+
+test('AI providers are not exposed as a separate option in the chat UI', async () => {
+  const [html, app, sw] = await Promise.all([
+    readFile(new URL('../public/index.html', import.meta.url), 'utf8'),
+    readFile(new URL('../public/app.js', import.meta.url), 'utf8'),
+    readFile(new URL('../public/sw.js', import.meta.url), 'utf8')
+  ]);
+  assert.doesNotMatch(html, /openAiTools|aiToolsPanel|All AI Tools/);
+  assert.doesNotMatch(app, /loadAiTools|renderAiTools|aiToolsItems/);
+  assert.doesNotMatch(sw, /ai-tools\.json/);
+  assert.match(sw, /v8-autonomous-chat/);
 });
