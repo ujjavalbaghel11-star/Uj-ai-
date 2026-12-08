@@ -8,6 +8,6 @@ test('all AI provider prompts enforce same-language replies and spelling', () =>
   assert.match(source, /same language and writing system used in the user's latest message/);
   assert.match(source, /correctly spelled English only/);
   assert.match(source, /Hinglish\/Romanized Hindi/);
-  assert.equal((source.match(/\$\{LANGUAGE_POLICY\}/g) || []).length, 2);
+  assert.equal((source.match(/\$\{LANGUAGE_POLICY\}/g) || []).length, 3);
   assert.match(source, /version: '3\.2\.17'/);
 });
