@@ -375,7 +375,11 @@ async function handle(req, res) {
     if (req.method !== 'GET' && !originAllowed(req)) { json(res, 403, { error: 'Cross-site request blocked. Check that PUBLIC_ORIGIN exactly matches the deployed app URL, including https:// and the hostname.' }); return; }
     if (pathname === '/api/health' && req.method === 'GET') {
       const aiReady = Boolean(process.env.GEMINI_API_KEY || process.env.OPENAI_API_KEY || (process.env.META_API_KEY && process.env.META_BASE_URL && process.env.META_MODEL));
-      json(res, 200, { ok: true, app: 'UJ AI', version: '3.2.17', aiReady, imageGenerationReady: Boolean(process.env.OPENAI_API_KEY), voiceTtsReady: Boolean(process.env.HEYGEN_API_KEY && process.env.HEYGEN_VOICE_ID), passkeysAvailable: Boolean(webauthn) });
+      json(res, 200, { ok: true, app: 'UJ AI', version: '3.2.17', aiReady, imageGenerationReady: Boolean(process.env.OPENAI_API_KEY), voiceTtsReady: Boolean(process.env.HEYGEN_API_KEY && process.env.HEYGEN_VOICE_ID), passkeysAvailable: Boolean(webauthn), googleSignInAvailable: false });
+      return;
+    }
+    if (pathname === '/api/auth/google' && req.method === 'GET') {
+      json(res, 503, { error: 'Google sign-in अभी इस build में उपलब्ध नहीं है। Email और password से sign in करें।' });
       return;
     }
     if (pathname === '/api/theme/generate-image' && req.method === 'POST') {
