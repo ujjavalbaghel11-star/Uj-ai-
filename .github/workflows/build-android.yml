@@ -29,8 +29,11 @@ jobs:
       - name: Install Node dependencies
         run: npm ci
 
-      - name: Run project checks
+      - name: Run project syntax checks
         run: npm run check
+
+      - name: Run automated tests
+        run: npm test
 
       - name: Set up Java
         uses: actions/setup-java@v4
@@ -62,4 +65,3 @@ jobs:
           name: uj-ai-debug-apk
           path: android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
-          
