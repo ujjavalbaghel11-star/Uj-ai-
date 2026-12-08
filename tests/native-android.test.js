@@ -14,6 +14,7 @@ test('Capacitor Android shell is configured for the UJ AI app', () => {
   assert.match(manifest, /android\.permission\.RECORD_AUDIO/);
   assert.match(manifest, /android\.intent\.action\.MAIN/);
   assert.match(activity, /extends BridgeActivity/);
+  assert.match(activity, /setAcceptThirdPartyCookies/);
   assert.match(gradle, /applicationId "com\.ujai\.app"/);
   assert.match(config, /https:\/\/uj-ai-1\.onrender\.com/);
   assert.match(html, /app-config\.js/);
