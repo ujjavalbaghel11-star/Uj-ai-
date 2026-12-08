@@ -174,3 +174,46 @@ The toolkit is a proposed integration layer, not a claim that third-party tools 
 5. Consider narrowly scoped active asset checks only after authorization controls, tests, audit logging, and a security review are complete.
 
 A tool is not considered integrated merely because it appears in this roadmap. Integration is complete only after its adapter, scope enforcement, permissions, tests, error handling, documentation, and security review are implemented and verified.
+
+
+## Medical & Health Knowledge Center
+
+The Medical & Health Knowledge Center is a health-education and information feature. It is not a doctor, pharmacist, diagnostic service, or substitute for professional care. The goal is broad, well-sourced education—not a promise of a complete or always-current database of every medicine, disease, or medical device.
+
+### Knowledge areas
+- **Medicines and drug classes:** generic and brand names where verified, common uses, how a medicine generally works, common and serious warnings, known interactions, allergy precautions, storage guidance, and when to ask a doctor or pharmacist. Clearly distinguish approved uses from off-label or uncertain claims.
+- **Diseases and conditions:** plain-language overviews, common signs and symptoms, risk factors, prevention, usual diagnostic pathways, treatment categories, and questions a patient can ask a clinician.
+- **Tests and investigations:** what common laboratory tests and imaging studies are for, what preparation may be required, what results can and cannot indicate, and why a clinician must interpret results in context.
+- **Medical equipment and machines:** educational descriptions of equipment such as thermometers, BP monitors, pulse oximeters, glucometers, ECG and ultrasound systems, X-ray/CT/MRI equipment, oxygen delivery devices, ventilators, infusion pumps, dialysis systems, and laboratory analyzers. Explain purpose, basic components, measurement limitations, patient-safety principles, and which tasks require trained operators.
+- **Health literacy and prevention:** first-aid awareness, vaccination information, hygiene, nutrition basics, preventive screening concepts, and how to prepare for appointments.
+
+### Medical device knowledge and safety
+- Separate patient-friendly explanations from professional/technical training content.
+- Do not provide step-by-step instructions for invasive procedures, medication administration, ventilator settings, infusion rates, dialysis parameters, imaging exposure settings, device calibration, or other high-risk clinical operation.
+- For clinical operation, troubleshooting, calibration, servicing, and interpretation, direct users to the manufacturer's current instructions, institutional protocols, and appropriately trained/licensed professionals.
+- Never encourage users to alter device settings, disable alarms, ignore warnings, or use equipment beyond its intended purpose.
+- Explain that consumer devices can be inaccurate and that symptoms and clinical context matter more than a single home measurement.
+
+### Medication and clinical safety rules
+- Do not diagnose a person or prescribe, start, stop, substitute, or change a medicine or its dose.
+- Do not calculate individualized doses, including for children, pregnancy, older adults, or people with kidney/liver conditions. Direct these decisions to a licensed clinician or pharmacist.
+- Do not recommend obtaining prescription-only medicines without a valid prescription, or encourage sharing medicines.
+- For possible overdose, poisoning, severe allergic reaction, breathing difficulty, chest pain, stroke symptoms, severe bleeding, or another emergency, tell the user to seek immediate local emergency medical help; do not delay care to continue chatting.
+- Ask users not to share unnecessary identifying details, prescription labels with personal information, or medical record identifiers.
+- Clearly label uncertainty, contraindications, interactions, source dates, and when information may vary by country or product formulation.
+
+### Trusted information and updates
+- Prefer current official sources and recognized clinical references, such as India's Ministry of Health and Family Welfare, CDSCO, ICMR, national health programmes, WHO, and relevant device manufacturers' official instructions for use.
+- Store source title, publisher, jurisdiction, publication/update date, retrieval date, and link with each knowledge item.
+- Do not fabricate citations or claim a medicine/device is approved in India unless an authoritative source confirms it.
+- Flag stale or conflicting information for review; do not silently present old guidance as current.
+- Respect database licenses, copyright, privacy, and applicable health-data rules. Keep health information private and user-controlled.
+
+### User experience
+- Offer clear explanations in Hindi/Hinglish and other supported languages, with technical terms explained simply.
+- Separate general education from personal medical advice and show a concise safety notice in health-related answers.
+- Provide appointment-preparation questions and summaries users can share with their clinician, with user review before sharing.
+- Keep a visible emergency-care reminder and encourage professional review for personal treatment decisions.
+
+### Definition of done for this feature
+The feature is not complete when a page or static list is added. Completion requires vetted source ingestion, source dates and citations, medication/device safety rules, privacy controls, clinical review appropriate to the content, tests for high-risk prompts, and clear escalation to professional or emergency care.
