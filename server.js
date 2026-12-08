@@ -388,7 +388,7 @@ async function askAI(message, history, mode) {
     gemini: () => askGemini(message, history, mode),
     openai: () => askOpenAICompatible('https://api.openai.com/v1', process.env.OPENAI_API_KEY, process.env.OPENAI_MODEL || 'gpt-4o-mini', message, history, mode),
     anthropic: () => askAnthropic(message, history, mode),
-    deepseek: () => askOpenAICompatible('https://api.deepseek.com', process.env.DEEPSEEK_API_KEY, process.env.DEEPSEEK_MODEL || 'deepseek-flash', message, history, mode),
+    deepseek: () => askOpenAICompatible(process.env.DEEPSEEK_BASE_URL || 'https://api.deepseek.com', process.env.DEEPSEEK_API_KEY, process.env.DEEPSEEK_MODEL || 'deepseek-flash', message, history, mode),
     meta: () => askOpenAICompatible(process.env.META_BASE_URL, process.env.META_API_KEY, process.env.META_MODEL, message, history, mode),
     groq: () => askOpenAICompatible(process.env.GROQ_BASE_URL || 'https://api.groq.com/openai/v1', process.env.GROQ_API_KEY, process.env.GROQ_MODEL, message, history, mode),
     mistral: () => askOpenAICompatible(process.env.MISTRAL_BASE_URL || 'https://api.mistral.ai/v1', process.env.MISTRAL_API_KEY, process.env.MISTRAL_MODEL, message, history, mode),
