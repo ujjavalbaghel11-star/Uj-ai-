@@ -19,7 +19,7 @@ function setStatus(message, kind = 'muted') {
   if (el) { el.textContent = message; el.dataset.kind = kind; }
 }
 function setAuthStatus(message) { $('#authStatus').textContent = message; }
-const API_BASE_URL = String(window.UJ_API_BASE_URL || location.origin).replace(/\\/+$/, '');
+const API_BASE_URL = String(window.UJ_API_BASE_URL || location.origin);
 const apiUrl = path => new URL(path, `${API_BASE_URL}/`).toString();
 async function api(path, options = {}) {
   const method = (options.method || 'GET').toUpperCase();
