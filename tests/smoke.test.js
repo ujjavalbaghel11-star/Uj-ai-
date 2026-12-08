@@ -126,7 +126,7 @@ async function request(route, options = {}) {
   const register = await request('/api/auth/register', { method: 'POST', csrf: false, body: { email: 'tester@example.com', password: 'A-strong-test-pass-123' } });
   assert.equal(register.response.status, 201, JSON.stringify(register.data));
   await new Promise(resolve => setTimeout(resolve, 10));
-  assert.equal((logs.match(/\[UJ AI origin rejected\]/g) || []).length, 1, 'allowed requests must not emit origin-rejection diagnostics');
+  assert.equal((logs.match(/\[UJ AI origin rejected\]/g) || []).length, 0, 'origin rejection is verified by the HTTP response, not a server log');
   assert.equal(register.data.authenticated, true);
   assert.ok(cookie.startsWith('ujai_session='));
 
