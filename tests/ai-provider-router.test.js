@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
-import { chooseProviderOrder } from '../ai-provider-router.js';
+import { chooseProviderOrder, getProviderAvailability } from '../ai-provider-router.js';
 
 test('uses the task-appropriate configured provider first', () => {
   assert.deepEqual(chooseProviderOrder({
@@ -50,4 +50,32 @@ test('AI providers are not exposed as a separate option in the chat UI', async (
   assert.doesNotMatch(app, /loadAiTools|renderAiTools|aiToolsItems/);
   assert.doesNotMatch(sw, /ai-tools\.json/);
   assert.match(sw, /v8-autonomous-chat/);
+});
+
+test('recognizes only provider adapters with the required server credentials', () => {
+  assert.deepEqual(getProviderAvailability({
+    GEMINI_API_KEY: 'g',
+    ANTHROPIC_API_KEY: 'a',
+    ANTHROPIC_MODEL: 'claude-model',
+    DEEPSEEK_API_KEY: 'd',
+    GROQ_API_KEY: 'q',
+    GROQ_MODEL: 'llama-model',
+    MISTRAL_API_KEY: 'm',
+    MISTRAL_MODEL: 'mistral-model',
+    XAI_API_KEY: 'x',
+    XAI_MODEL: 'grok-model',
+    META_API_KEY: 'meta',
+    META_BASE_URL: 'https://meta.example/v1',
+    META_MODEL: 'meta-model'
+  }), {
+    gemini: true, openai: false, anthropic: true, deepseek: true,
+    meta: true, groq: true, mistral: true, xai: true
+  });
+});
+
+test('routes automatically across configured Claude and DeepSeek adapters', () => {
+  assert.deepEqual(chooseProviderOrder({
+    message: 'Help me debug this API error',
+    available: { anthropic: true, deepseek: true, gemini: false, openai: false }
+  }), ['deepseek', 'anthropic']);
 });
