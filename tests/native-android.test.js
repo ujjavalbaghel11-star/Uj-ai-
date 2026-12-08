@@ -15,6 +15,11 @@ test('Capacitor Android shell is configured for the UJ AI app', () => {
   assert.match(manifest, /android\.intent\.action\.MAIN/);
   assert.match(activity, /extends BridgeActivity/);
   assert.match(activity, /setAcceptThirdPartyCookies/);
+  assert.match(activity, /registerPlugin\\(UJVoicePlugin\\.class\\)/);
+  const voicePlugin = read('../android/app/src/main/java/com/ujai/app/UJVoicePlugin.java');
+  assert.match(voicePlugin, /RecognizerIntent\\.ACTION_RECOGNIZE_SPEECH/);
+  assert.match(voicePlugin, /requestPermissionForAlias\\('microphone'/);
+  assert.match(voicePlugin, /@ActivityCallback/);
   assert.match(gradle, /applicationId "com\.ujai\.app"/);
   assert.match(config, /https:\/\/uj-ai-1\.onrender\.com/);
   assert.match(html, /app-config\.js/);
