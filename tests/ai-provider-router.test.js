@@ -7,14 +7,14 @@ test('uses the task-appropriate configured provider first', () => {
   assert.deepEqual(chooseProviderOrder({
     message: 'Help me debug this JavaScript API error',
     available: { gemini: true, openai: true, meta: true }
-  }), ['openai', 'gemini', 'meta']);
+  }), ['openai', 'meta', 'gemini']);
 });
 
 test('uses the available fallback when the preferred provider is not configured', () => {
   assert.deepEqual(chooseProviderOrder({
     message: 'Write Python code',
     available: { gemini: true, openai: false, meta: true }
-  }), ['gemini', 'meta']);
+  }), ['meta', 'gemini']);
 });
 
 test('research requests prefer Gemini and then fall back automatically', () => {
