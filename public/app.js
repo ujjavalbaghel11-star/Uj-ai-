@@ -5,6 +5,8 @@ let authMode = 'login';
 let currentChatId = null;
 let currentMode = 'personal';
 let voiceOutput = true;
+let voiceTtsAvailable = false;
+let activeHeyGenAudio = null;
 let voiceConversationActive = false;
 let activeRecognition = null;
 let speechQueueToken = 0;
@@ -169,6 +171,7 @@ async function enterApp(user) {
   }
   showApp(user);
   const health = await api('/api/health');
+  voiceTtsAvailable = Boolean(health.voiceTtsReady);
   $('#connectionStatus').textContent = health.aiReady ? 'Secure server connected' : 'AI server key setup pending';
   $('#googleLogin').hidden = !health.googleSignInAvailable;
   $('#passkeyLogin').hidden = !health.passkeysAvailable || !window.PublicKeyCredential;
@@ -517,15 +520,44 @@ function chooseSpeechVoice(lang) {
   if (!('speechSynthesis' in window)) return null;
   const voices = speechSynthesis.getVoices();
   const base = lang.toLowerCase().split('-')[0];
-  return voices.find(voice => voice.lang.toLowerCase() === lang.toLowerCase())
-    || voices.find(voice => voice.lang.toLowerCase().startsWith(`${base}-`))
-    || voices.find(voice => voice.lang.toLowerCase().startsWith('en-in'))
-    || null;
+  const languageMatches = voices.filter(voice => voice.lang.toLowerCase() === lang.toLowerCase())
+    .concat(voices.filter(voice => voice.lang.toLowerCase().startsWith(`${base}-`) && voice.lang.toLowerCase() !== lang.toLowerCase()));
+  const feminine = languageMatches.find(voice => /female|woman|girl|priti|lekha|heera|samantha|kalpana|aditi/i.test(voice.name));
+  return feminine || languageMatches[0] || voices.find(voice => voice.lang.toLowerCase().startsWith('en-in')) || null;
 }
-function speak(value) {
-  if (!voiceOutput || !('speechSynthesis' in window) || !('SpeechSynthesisUtterance' in window)) return Promise.resolve();
+async function speak(value) {
+  if (!voiceOutput) return;
   stopVoiceOutput();
   const token = ++speechQueueToken;
+  if (voiceTtsAvailable) {
+    try {
+      const generated = await api('/api/voice/tts', {
+        method: 'POST',
+        body: { text: String(value).slice(0, 5000) }
+      });
+      if (token !== speechQueueToken) return;
+      if (typeof generated.audioUrl === 'string' && generated.audioUrl.startsWith('https://')) {
+        await new Promise(resolve => {
+          const audio = new Audio(generated.audioUrl);
+          activeHeyGenAudio = audio;
+          let settled = false;
+          const finish = () => {
+            if (settled) return;
+            settled = true;
+            if (activeHeyGenAudio === audio) activeHeyGenAudio = null;
+            resolve();
+          };
+          audio.onended = finish;
+          audio.onerror = finish;
+          audio.play().catch(finish);
+        });
+        return;
+      }
+    } catch {
+      // If the optional server-side voice is unavailable, use the device speech engine.
+    }
+  }
+  if (token !== speechQueueToken || !('speechSynthesis' in window) || !('SpeechSynthesisUtterance' in window)) return;
   return new Promise(resolve => {
     let settled = false;
     const finish = () => {
@@ -553,6 +585,8 @@ function stopVoiceOutput() {
   const finish = pendingSpeechResolve;
   pendingSpeechResolve = null;
   if ('speechSynthesis' in window) speechSynthesis.cancel();
+  if (activeHeyGenAudio) { activeHeyGenAudio.pause(); activeHeyGenAudio.currentTime = 0; activeHeyGenAudio = null; }
+  $('.uj-avatar')?.classList.remove('speaking');
   if (finish) finish();
 }
 function updateVoiceControls() {
