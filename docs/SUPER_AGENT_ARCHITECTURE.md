@@ -123,3 +123,54 @@ Turn the existing UJ AI app from a basic chat interface into a user-controlled A
 ## Definition of done
 
 A capability is complete only when its UI, backend/API, permissions, error states, tests, documentation, and (where relevant) real-device verification are complete. A roadmap entry, mockup, or passing syntax check alone is not completion.
+
+
+## Ethical Hacking Learning Academy
+
+This is a defensive cybersecurity learning track for beginners, taught in Hindi/Hinglish. It is a learning plan and does not mean the lessons or lab tools are already shipped in the app.
+
+### Learning path
+1. **Foundations:** internet and networking concepts, operating-system basics, Linux concepts, privacy, threat modelling, and security vocabulary.
+2. **Web security:** how authentication, sessions, access control, input validation, encryption, and secure configuration work; recognize common weakness classes and learn their fixes.
+3. **Android security:** app permissions, secure storage, app signing, update hygiene, privacy indicators, and safe mobile-app review.
+4. **Network and cloud defence:** asset inventory, secure configuration, firewall concepts, patch management, logging, and incident-response basics.
+5. **Responsible disclosure:** scope and permission, documenting observations, impact in plain language, remediation suggestions, and responsible reporting.
+6. **Knowledge checks:** short quizzes, progress tracking, revision cards, and a completion summary. Do not represent an in-app completion summary as an accredited certificate.
+
+### Safe practice lab
+- Use intentionally vulnerable training exercises, toy examples, and isolated local labs designed for learning.
+- Keep exercises offline or sandboxed by default; do not scan public IPs, real organisations, school/work networks, or third-party accounts.
+- Every practical task must state its learning goal, safe environment, permitted scope, and defensive takeaway.
+- Teach remediation and verification in the lab rather than exploitation of real targets.
+
+## Defensive Cyber Security Toolkit
+
+The toolkit is a proposed integration layer, not a claim that third-party tools are currently connected or bundled.
+
+### Candidate tool categories
+- **Web application review:** OWASP ZAP in a local training lab or against an explicitly authorized test deployment, with passive checks preferred by default.
+- **Network inventory:** Nmap as a future, tightly scoped asset-inventory adapter; disabled unless the owner has explicitly authorized the exact lab/asset scope. No internet-wide or third-party scanning.
+- **Source-code review:** static analysis and secret-detection checks on repositories the user owns or is authorized to review.
+- **Dependency review:** dependency vulnerability and outdated-package reports with upgrade guidance.
+- **Mobile app review:** manifest, permission, dependency, and secure-storage checks on the user's own app/build.
+- **Security report generator:** summarize evidence, affected component, severity rationale, safe reproduction context, and prioritized fixes without exposing secrets.
+
+### Mandatory integration controls
+- Tool adapters must be disabled by default until configured and tested.
+- Require an authenticated user, an explicit authorization statement, and a narrow allowlist of owned assets or training-lab targets before any active assessment.
+- Display the exact target and assessment mode before starting; require a fresh confirmation for every active scan.
+- Default to passive, non-destructive checks. No brute force, credential harvesting, phishing, malware, persistence, stealth, evasion, destructive testing, or attempts to bypass access controls.
+- Enforce rate limits, timeouts, scope validation, audit logs, and a user-visible stop control.
+- Never store passwords, OTPs, recovery codes, session cookies, or discovered secrets in reports. Redact sensitive values.
+- Reports must prioritize fixes and safe validation; do not automatically exploit findings or change production systems.
+- Before adding a third-party tool, review its license, maintenance status, platform compatibility, resource requirements, and whether it can run safely on the chosen hosting/device environment.
+- Do not bundle command-line tools into the Android APK by default. Prefer a server-side or isolated lab runner with strict resource and network restrictions, subject to a separate security review.
+
+### Academy and toolkit delivery stages
+1. Publish Hindi/Hinglish beginner lessons, quizzes, and safe-lab guidance.
+2. Add a read-only code and dependency review for the existing UJ AI repository.
+3. Add report generation and remediation tracking.
+4. Evaluate passive web/mobile review in a local sandbox.
+5. Consider narrowly scoped active asset checks only after authorization controls, tests, audit logging, and a security review are complete.
+
+A tool is not considered integrated merely because it appears in this roadmap. Integration is complete only after its adapter, scope enforcement, permissions, tests, error handling, documentation, and security review are implemented and verified.
