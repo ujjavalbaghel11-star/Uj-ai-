@@ -4,6 +4,7 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { DatabaseSync } from 'node:sqlite';
+import { chooseProviderOrder } from './ai-provider-router.js';
 
 process.umask(0o077);
 const ROOT = path.dirname(fileURLToPath(import.meta.url));
@@ -368,7 +369,12 @@ async function askAI(message, history, mode) {
     openai: () => askOpenAICompatible('https://api.openai.com/v1', process.env.OPENAI_API_KEY, process.env.OPENAI_MODEL || 'gpt-4o-mini', message, history, mode),
     meta: () => askOpenAICompatible(process.env.META_BASE_URL, process.env.META_API_KEY, process.env.META_MODEL, message, history, mode)
   };
-  const order = String(process.env.UJ_AI_PROVIDER_ORDER || 'gemini,openai,meta').split(',').map(x => x.trim().toLowerCase()).filter(x => Object.hasOwn(providers, x) && available[x]);
+  const order = chooseProviderOrder({
+    message,
+    mode,
+    available,
+    configuredOrder: process.env.UJ_AI_PROVIDER_ORDER || 'gemini,openai,meta'
+  }).filter(name => Object.hasOwn(providers, name) && available[name]);
   if (!order.length) throw Object.assign(new Error('No AI provider configured'), { code: 'NO_PROVIDER' });
   for (const name of order) {
     try { return await providers[name](); }
