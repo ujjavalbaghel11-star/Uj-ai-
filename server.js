@@ -29,6 +29,15 @@ const NODE_ENV = process.env.NODE_ENV || 'development';
 const SESSION_DAYS = 7;
 const MAX_BODY = 64 * 1024;
 const COOKIE_NAME = 'ujai_session';
+const NATIVE_ALLOWED_ORIGINS = new Set(
+  (process.env.NATIVE_ALLOWED_ORIGINS || 'https://localhost,capacitor://localhost')
+    .split(',')
+    .map(value => value.trim())
+    .filter(Boolean)
+    .map(value => { try { return new URL(value).origin; } catch { return ''; } })
+    .filter(Boolean)
+);
+
 const MODES = new Set(['personal', 'nursing', 'coding', 'cybersecurity', 'folax', 'jarvis']);
 const LANGUAGE_POLICY = `
 LANGUAGE MATCHING IS MANDATORY:
@@ -200,13 +209,20 @@ function parseCookies(header = '') {
 function secureCookie(req) {
   return NODE_ENV === 'production' || req.headers['x-forwarded-proto'] === 'https';
 }
+function isNativeOrigin(origin) {
+  if (!origin) return false;
+  try { return NATIVE_ALLOWED_ORIGINS.has(new URL(origin).origin); } catch { return false; }
+}
+function sessionCookieSuffix(req) {
+  const native = isNativeOrigin(req.headers.origin);
+  const secure = secureCookie(req) || native;
+  return `; SameSite=${native ? 'None' : 'Lax'}${secure ? '; Secure' : ''}`;
+}
 function setSessionCookie(req, res, token) {
-  const secure = secureCookie(req) ? '; Secure' : '';
-  res.setHeader('Set-Cookie', `${COOKIE_NAME}=${encodeURIComponent(token)}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${SESSION_DAYS * 86400}${secure}`);
+  res.setHeader('Set-Cookie', `${COOKIE_NAME}=${encodeURIComponent(token)}; Path=/; HttpOnly; Max-Age=${SESSION_DAYS * 86400}${sessionCookieSuffix(req)}`);
 }
 function clearSessionCookie(req, res) {
-  const secure = secureCookie(req) ? '; Secure' : '';
-  res.setHeader('Set-Cookie', `${COOKIE_NAME}=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0${secure}`);
+  res.setHeader('Set-Cookie', `${COOKIE_NAME}=; Path=/; HttpOnly; Max-Age=0${sessionCookieSuffix(req)}`);
 }
 function getSession(req) {
   const token = parseCookies(req.headers.cookie)[COOKIE_NAME];
@@ -229,10 +245,22 @@ function expectedOrigin(req) {
   return `${secureCookie(req) ? 'https' : 'http'}://${host}`;
 }
 function originAllowed(req) {
-  if (req.headers['sec-fetch-site'] === 'cross-site') return false;
   const origin = req.headers.origin;
-  if (!origin) return true;
-  try { return new URL(origin).origin === expectedOrigin(req); } catch { return false; }
+  if (!origin) return req.headers['sec-fetch-site'] !== 'cross-site';
+  try {
+    const normalized = new URL(origin).origin;
+    if (req.headers['sec-fetch-site'] === 'cross-site' && !NATIVE_ALLOWED_ORIGINS.has(normalized)) return false;
+    return normalized === expectedOrigin(req) || NATIVE_ALLOWED_ORIGINS.has(normalized);
+  } catch { return false; }
+}
+function applyNativeCors(req, res) {
+  const origin = req.headers.origin;
+  if (!isNativeOrigin(origin)) return;
+  res.setHeader('Access-Control-Allow-Origin', origin);
+  res.setHeader('Access-Control-Allow-Credentials', 'true');
+  res.setHeader('Access-Control-Allow-Headers', 'Content-Type, X-CSRF-Token');
+  res.setHeader('Access-Control-Allow-Methods', 'GET, POST, DELETE, OPTIONS');
+  res.setHeader('Vary', 'Origin');
 }
 async function readJson(req) {
   const chunks = [];
@@ -372,7 +400,28 @@ async function handle(req, res) {
   const url = new URL(req.url, `http://${req.headers.host || 'localhost'}`);
   const pathname = url.pathname;
   if (pathname.startsWith('/api/')) {
-    if (req.method !== 'GET' && !originAllowed(req)) { json(res, 403, { error: 'Cross-site request blocked. Check that PUBLIC_ORIGIN exactly matches the deployed app URL, including https:// and the hostname.' }); return; }
+    applyNativeCors(req, res);
+    if (req.method === 'OPTIONS') {
+      if (!originAllowed(req)) { json(res, 403, { error: 'Cross-site request blocked.' }); return; }
+      securityHeaders(res);
+      res.writeHead(204, { 'Cache-Control': 'no-store' });
+      res.end();
+      return;
+    }
+    if (req.method !== 'GET' && !originAllowed(req)) {
+      console.warn('[UJ AI origin rejected]', JSON.stringify({
+        method: req.method,
+        path: pathname,
+        origin: req.headers.origin || null,
+        host: req.headers.host || null,
+        forwardedHost: req.headers['x-forwarded-host'] || null,
+        forwardedProto: req.headers['x-forwarded-proto'] || null,
+        secFetchSite: req.headers['sec-fetch-site'] || null,
+        expectedOrigin: expectedOrigin(req)
+      }));
+      json(res, 403, { error: 'Cross-site request blocked. Check that PUBLIC_ORIGIN exactly matches the deployed app URL, including https:// and the hostname.' });
+      return;
+    }
     if (pathname === '/api/health' && req.method === 'GET') {
       const aiReady = Boolean(process.env.GEMINI_API_KEY || process.env.OPENAI_API_KEY || (process.env.META_API_KEY && process.env.META_BASE_URL && process.env.META_MODEL));
       json(res, 200, { ok: true, app: 'UJ AI', version: '3.2.17', aiReady, imageGenerationReady: Boolean(process.env.OPENAI_API_KEY), voiceTtsReady: Boolean(process.env.HEYGEN_API_KEY && process.env.HEYGEN_VOICE_ID), passkeysAvailable: Boolean(webauthn), googleSignInAvailable: false });
