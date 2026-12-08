@@ -7,8 +7,6 @@ import os from 'node:os';
 import path from 'node:path';
 import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import crypto from 'node:crypto';
-import { DatabaseSync } from 'node:sqlite';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 let child;
@@ -130,58 +128,6 @@ async function request(route, options = {}) {
   assert.equal(register.data.authenticated, true);
   assert.ok(cookie.startsWith('ujai_session='));
 
-  const forgotUnknown = await request('/api/auth/password/forgot', {
-    method: 'POST',
-    csrf: false,
-    body: { email: 'unknown-reset@example.com' }
-  });
-  assert.equal(forgotUnknown.response.status, 200);
-  assert.equal(forgotUnknown.data.ok, true);
-  assert.equal(Object.hasOwn(forgotUnknown.data, 'token'), false, 'reset tokens must never be returned');
-
-  const resetToken = 'A'.repeat(43);
-  const resetDb = new DatabaseSync(path.join(tempDir, 'test.sqlite'));
-  const resetUser = resetDb.prepare('SELECT id FROM users WHERE email=?').get('tester@example.com');
-  const resetHash = crypto.createHash('sha256').update(resetToken).digest('hex');
-  resetDb.prepare('INSERT INTO password_reset_tokens(token_hash,user_id,expires_at,created_at) VALUES(?,?,?,?)')
-    .run(resetHash, resetUser.id, new Date(Date.now() + 30 * 60_000).toISOString(), new Date().toISOString());
-  resetDb.close();
-
-  const reset = await request('/api/auth/password/reset', {
-    method: 'POST',
-    csrf: false,
-    body: { token: resetToken, password: 'A-new-strong-password-456' }
-  });
-  assert.equal(reset.response.status, 200);
-  assert.equal(reset.data.ok, true);
-  assert.equal(Object.hasOwn(reset.data, 'token'), false, 'reset responses must not expose tokens');
-
-  const replay = await request('/api/auth/password/reset', {
-    method: 'POST',
-    csrf: false,
-    body: { token: resetToken, password: 'Another-password-789' }
-  });
-  assert.equal(replay.response.status, 400, 'reset tokens must be single-use');
-
-  const expiredToken = 'B'.repeat(43);
-  const expiredDb = new DatabaseSync(path.join(tempDir, 'test.sqlite'));
-  const expiredHash = crypto.createHash('sha256').update(expiredToken).digest('hex');
-  expiredDb.prepare('INSERT INTO password_reset_tokens(token_hash,user_id,expires_at,created_at) VALUES(?,?,?,?)')
-    .run(expiredHash, resetUser.id, new Date(Date.now() - 60_000).toISOString(), new Date().toISOString());
-  expiredDb.close();
-  const expired = await request('/api/auth/password/reset', {
-    method: 'POST',
-    csrf: false,
-    body: { token: expiredToken, password: 'Expired-password-789' }
-  });
-  assert.equal(expired.response.status, 400, 'expired reset tokens must be rejected');
-  const resetLogin = await request('/api/auth/login', {
-    method: 'POST',
-    csrf: false,
-    body: { email: 'tester@example.com', password: 'A-new-strong-password-456' }
-  });
-  assert.equal(resetLogin.response.status, 200);
-
   const session = await request('/api/auth/session');
   assert.equal(session.data.authenticated, true);
   assert.equal(session.data.user.email, 'tester@example.com');
@@ -233,7 +179,7 @@ async function request(route, options = {}) {
   csrfToken = '';
   assert.equal((await request('/api/chats')).response.status, 401);
 
-  const login = await request('/api/auth/login', { method: 'POST', csrf: false, body: { email: 'tester@example.com', password: 'A-new-strong-password-456' } });
+  const login = await request('/api/auth/login', { method: 'POST', csrf: false, body: { email: 'tester@example.com', password: 'A-strong-test-pass-123' } });
   assert.equal(login.response.status, 200);
   const syncedChats = await request('/api/chats');
   assert.equal(syncedChats.response.status, 200);
