@@ -313,14 +313,21 @@ async function sendMessage(text, { fromVoice = false } = {}) {
     launchPhoneAction(phoneAction.key);
     return;
   }
-  if (!currentChatId) return;
+
   const input = $('#messageInput');
-  input.value = '';
-  input.style.height = '42px';
-  addTemporaryMessage('user', message);
-  const answer = addTemporaryMessage('assistant', 'Jawab aa raha hai…');
   $('#sendButton').disabled = true;
   try {
+    // Recover automatically if the chat list has not finished initializing.
+    if (!currentChatId) {
+      setStatus('Chat तैयार हो रही है…');
+      await createChat(currentMode);
+    }
+    if (!currentChatId) throw new Error('Chat शुरू नहीं हो पाई। नया chat बनाकर फिर कोशिश करें।');
+
+    input.value = '';
+    input.style.height = '42px';
+    addTemporaryMessage('user', message);
+    const answer = addTemporaryMessage('assistant', 'Jawab aa raha hai…');
     const data = await api('/api/chat', { method: 'POST', body: { chatId: currentChatId, message, mode: currentMode } });
     answer.textContent = data.reply;
     if (voiceOutput) {
@@ -329,8 +336,8 @@ async function sendMessage(text, { fromVoice = false } = {}) {
     }
     await loadChats(currentChatId);
   } catch (error) {
-    answer.textContent = error.message;
-    setStatus(error.message, 'error');
+    addTemporaryMessage('assistant', error.message || 'Message send नहीं हो पाया। फिर कोशिश करें।');
+    setStatus(error.message || 'Message send नहीं हो पाया।', 'error');
   } finally {
     $('#sendButton').disabled = false;
     if (!fromVoice) input.focus();
@@ -474,9 +481,74 @@ function stopListening() {
   setStatus('Voice बातचीत बंद है।');
 }
 const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
-function startListening({ autoSend = false } = {}) {
+const NativeSpeechRecognition = window.Capacitor?.Plugins?.SpeechRecognition;
+
+async function startNativeListening({ autoSend = false } = {}) {
+  const plugin = NativeSpeechRecognition;
+  if (!plugin) return false;
+  let handle = null;
+  try {
+    let permission = await plugin.checkPermissions();
+    if (permission.speechRecognition !== 'granted') permission = await plugin.requestPermissions();
+    if (permission.speechRecognition !== 'granted') {
+      throw new Error('Android ने UJ AI को speech recognition की अनुमति नहीं दी। App permissions में Microphone को Allow रखें।');
+    }
+    const availability = await plugin.available();
+    if (!availability.available) {
+      throw new Error('इस फोन में system speech recognition service उपलब्ध नहीं है। फोन की speech service और internet connection जाँचें।');
+    }
+
+    handle = { stop: () => plugin.stop().catch(() => {}) };
+    activeRecognition = handle;
+    updateVoiceControls();
+    setStatus('🎙 फोन की voice service शुरू हो रही है…');
+    const result = await plugin.start({
+      language: 'hi-IN',
+      maxResults: 1,
+      prompt: 'UJ AI से बात करें',
+      popup: true,
+      partialResults: false
+    });
+    const transcript = String(result.matches?.[0] || '').trim();
+    if (activeRecognition === handle) activeRecognition = null;
+    updateVoiceControls();
+
+    if (transcript && autoSend && voiceConversationActive) {
+      setStatus('आपका सवाल भेज रहा हूँ…');
+      await sendMessage(transcript, { fromVoice: true });
+    } else if (transcript) {
+      const input = $('#messageInput');
+      input.value = `${input.value}${input.value ? ' ' : ''}${transcript}`;
+      input.focus();
+      setStatus('Voice text तैयार है। Send दबाएँ।', 'success');
+    } else if (!voiceConversationActive) {
+      setStatus('आवाज़ समझ नहीं आई। Mic दबाकर फिर कोशिश करें।', 'error');
+    }
+
+    if (voiceConversationActive && autoSend && !document.hidden) {
+      if (voiceRestartTimer) clearTimeout(voiceRestartTimer);
+      voiceRestartTimer = window.setTimeout(() => {
+        voiceRestartTimer = null;
+        if (voiceConversationActive && !activeRecognition && !document.hidden) startListening({ autoSend: true });
+      }, transcript ? 700 : 1200);
+    }
+    return true;
+  } catch (error) {
+    if (handle && activeRecognition === handle) activeRecognition = null;
+    updateVoiceControls();
+    setStatus(error.message || 'फोन की speech recognition शुरू नहीं हो पाई।', 'error');
+    if (voiceConversationActive) voiceConversationActive = false;
+    return true;
+  }
+}
+
+async function startListening({ autoSend = false } = {}) {
+  if (NativeSpeechRecognition && window.Capacitor?.isNativePlatform?.()) {
+    const handled = await startNativeListening({ autoSend });
+    if (handled) return;
+  }
   if (!SpeechRecognition) {
-    setStatus('इस browser में speech recognition उपलब्ध नहीं है। Chrome Android पर HTTPS में कोशिश करें या keyboard से लिखें।', 'error');
+    setStatus('इस WebView में speech recognition उपलब्ध नहीं है। Android APK में native voice service भी उपलब्ध नहीं हुई; keyboard से लिखें।', 'error');
     if (voiceConversationActive) stopListening();
     return;
   }
@@ -501,12 +573,18 @@ function startListening({ autoSend = false } = {}) {
       if (event.results[i].isFinal) finalTranscript += transcript;
       else interim += transcript;
     }
-    if (autoSend) setStatus(interim ? `सुन रहा हूँ: ${interim}` : 'आपकी आवाज़ समझ रहा हूँ…');
-    else setStatus(interim ? `सुन रहा हूँ: ${interim}` : 'आवाज़ समझ रहा हूँ…');
+    setStatus(interim ? `सुन रहा हूँ: ${interim}` : 'आवाज़ समझ रहा हूँ…');
   };
   recognition.onerror = event => {
-    const messages = { 'not-allowed': 'Microphone permission blocked है। Browser settings में अनुमति दें।', 'no-speech': 'आवाज़ सुनाई नहीं दी। फिर से सुनने की कोशिश करूँगा।', 'audio-capture': 'इस device पर microphone नहीं मिला।', 'network': 'Speech recognition network उपलब्ध नहीं है। Internet जाँचें।', 'aborted': 'Voice listening रोकी गई।' };
-    setStatus(messages[event.error] || 'Voice recognition शुरू नहीं हो पाया।', 'error');
+    const messages = {
+      'not-allowed': 'Speech recognition service ने request reject की। App की Microphone permission ON होने पर भी WebView या phone speech service इसे रोक सकती है।',
+      'service-not-allowed': 'फोन की speech recognition service ने request reject की।',
+      'no-speech': 'आवाज़ सुनाई नहीं दी। फिर से कोशिश करें।',
+      'audio-capture': 'फोन का microphone audio capture नहीं कर पाया।',
+      'network': 'Speech recognition network उपलब्ध नहीं है। Internet जाँचें।',
+      'aborted': 'Voice listening रोकी गई।'
+    };
+    setStatus(messages[event.error] || `Voice recognition error: ${event.error || 'unknown'}`, 'error');
     if (['not-allowed', 'service-not-allowed', 'audio-capture'].includes(event.error)) voiceConversationActive = false;
   };
   recognition.onend = async () => {
@@ -547,7 +625,7 @@ $('#stopSpeaking').addEventListener('click', () => {
 });
 $('#voiceConversation').addEventListener('click', () => {
   if (voiceConversationActive) { stopListening(); return; }
-  if (!SpeechRecognition) { setStatus('इस browser में hands-free voice conversation supported नहीं है। Chrome Android पर HTTPS में कोशिश करें।', 'error'); return; }
+  if (!SpeechRecognition && !(NativeSpeechRecognition && window.Capacitor?.isNativePlatform?.())) { setStatus('इस device में voice conversation supported नहीं है। Keyboard से लिख सकते हैं।', 'error'); return; }
   if (!('speechSynthesis' in window)) { setStatus('इस browser में AI voice output उपलब्ध नहीं है।', 'error'); return; }
   if (voiceRestartTimer) { clearTimeout(voiceRestartTimer); voiceRestartTimer = null; }
   voiceOutput = true;
