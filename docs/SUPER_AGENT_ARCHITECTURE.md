@@ -217,3 +217,15 @@ The Medical & Health Knowledge Center is a health-education and information feat
 
 ### Definition of done for this feature
 The feature is not complete when a page or static list is added. Completion requires vetted source ingestion, source dates and citations, medication/device safety rules, privacy controls, clinical review appropriate to the content, tests for high-risk prompts, and clear escalation to professional or emergency care.
+
+
+### Medical Books Library
+
+- Organize a searchable medical-book catalogue by subject and learner level: anatomy, physiology, biochemistry, pathology, microbiology, pharmacology, medicine, surgery, pediatrics, obstetrics and gynecology, nursing, first aid, public health, medical terminology, diagnostics, and biomedical equipment/technology.
+- Prioritize books that are openly licensed, public domain, or specifically licensed for UJ AI distribution. Link to the publisher, author, library, or legitimate open-access source; record the licence and permitted uses.
+- For copyrighted textbooks that are not licensed for redistribution, provide bibliographic details, edition/year, publisher, ISBN where available, lawful purchase/library links, and brief original summaries or study guides. Do not scrape, reproduce, or distribute full books or unauthorized PDFs.
+- Allow users to upload their own book files for private, personal study only where they have the right to use them. Keep uploads private, respect copyright, and do not make user files available to other users.
+- Provide chapter/topic search, glossary, concept explanations, revision notes, flashcards, and quizzes generated from permitted source material. Clearly identify the book/edition and page or chapter references when available; distinguish generated explanations from verbatim source text.
+- Prefer current editions for clinical subjects, show publication/edition dates, and flag older editions or content that may have changed. A textbook is a learning reference, not a substitute for current clinical guidelines, manufacturer instructions, or professional judgement.
+- Never claim the catalogue contains every medical book. Show coverage and source limitations honestly, and provide a way to report outdated, incorrect, or rights-related content.
+- Before launch, verify source licences, copyright compliance, privacy and file-security controls, citation quality, and clinical review for high-impact study content.
