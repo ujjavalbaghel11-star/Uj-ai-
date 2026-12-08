@@ -701,6 +701,127 @@ function serializeAttestation(credential) {
   };
 }
 
+
+const UJ_THEME_KEY = 'ujai-theme-v1';
+const UJ_BACKGROUND_KEY = 'ujai-background-v1';
+const UJ_THEME_PRESETS = {
+  jarvis: { name: 'Jarvis', background: 'radial-gradient(ellipse at 50% 18%,rgba(0,205,255,.30),transparent 42%),linear-gradient(145deg,#07182b,#102f49 55%,#07101e)', accent: '#32d7ff', panel: 'rgba(10,35,55,.88)' },
+  galaxy: { name: 'Galaxy', background: 'radial-gradient(ellipse at 75% 20%,rgba(145,85,255,.38),transparent 40%),radial-gradient(ellipse at 15% 80%,rgba(30,100,220,.32),transparent 45%),linear-gradient(145deg,#09091d,#171238 55%,#080d22)', accent: '#a98bff', panel: 'rgba(24,20,55,.88)' },
+  neon: { name: 'Neon Blue', background: 'radial-gradient(ellipse at 80% 15%,rgba(0,190,255,.30),transparent 42%),linear-gradient(145deg,#061323,#092d4a 58%,#07101e)', accent: '#43cfff', panel: 'rgba(8,35,58,.88)' },
+  nature: { name: 'Nature', background: 'radial-gradient(ellipse at 20% 10%,rgba(80,180,120,.28),transparent 42%),linear-gradient(145deg,#0b201c,#173c32 58%,#0a1718)', accent: '#72d6a0', panel: 'rgba(14,43,35,.88)' },
+  amoled: { name: 'AMOLED', background: 'linear-gradient(145deg,#050505,#101018 60%,#050505)', accent: '#b6a7ff', panel: 'rgba(15,15,20,.92)' }
+};
+function applyThemePreset(key, save = true) {
+  const theme = UJ_THEME_PRESETS[key];
+  if (!theme) return;
+  const shell = $('#appShell');
+  shell.style.backgroundImage = theme.background;
+  shell.style.setProperty('--purple', theme.accent);
+  shell.style.setProperty('--panel', theme.panel);
+  shell.style.setProperty('--panel-2', theme.panel);
+  if (save) {
+    try { localStorage.setItem(UJ_THEME_KEY, key); } catch {}
+    try { localStorage.removeItem(UJ_BACKGROUND_KEY); } catch {}
+  }
+  const status = $('#themeStatus');
+  if (status) status.textContent = theme.name + ' theme लागू हो गई।';
+}
+function applyUserBackground(dataUrl, save = true) {
+  if (typeof dataUrl !== 'string' || !dataUrl.startsWith('data:image/')) throw new Error('Valid image नहीं मिली।');
+  $('#appShell').style.backgroundImage = 'linear-gradient(rgba(5,10,24,.70),rgba(5,10,24,.82)),url("' + dataUrl + '")';
+  if (save) {
+    try {
+      localStorage.setItem(UJ_BACKGROUND_KEY, dataUrl);
+      localStorage.removeItem(UJ_THEME_KEY);
+    } catch {
+      const status = $('#themeStatus');
+      if (status) status.textContent = 'Background लागू है, लेकिन फोन की storage सीमा के कारण इसे save नहीं कर पाए।';
+    }
+  }
+  const status = $('#themeStatus');
+  if (status) status.textContent = 'आपका background लागू हो गया है।';
+}
+function restoreSavedTheme() {
+  try {
+    const background = localStorage.getItem(UJ_BACKGROUND_KEY);
+    if (background) { applyUserBackground(background, false); return; }
+    const preset = localStorage.getItem(UJ_THEME_KEY);
+    if (preset && UJ_THEME_PRESETS[preset]) { applyThemePreset(preset, false); return; }
+  } catch {}
+}
+$('[data-theme-preset]').forEach(button => button.addEventListener('click', () => applyThemePreset(button.dataset.themePreset)));
+$('#generateTheme').addEventListener('click', () => {
+  const prompt = ($('#themePrompt').value || '').trim().toLowerCase();
+  if (!prompt) { $('#themeStatus').textContent = 'पहले Theme का नाम या आइडिया लिखें।'; return; }
+  const aliases = [
+    ['jarvis', ['jarvis','iron man','आयरन मैन','blue ai','नीला']],
+    ['galaxy', ['galaxy','space','universe','अंतरिक्ष','आकाशगंगा','तारे']],
+    ['neon', ['neon','blue','cyber','futuristic','नीऑन','ब्लू']],
+    ['nature', ['nature','forest','green','जंगल','प्रकृति','हरा']],
+    ['amoled', ['amoled','black','dark','काला','ब्लैक']]
+  ];
+  const match = aliases.find(([, words]) => words.some(word => prompt.includes(word)));
+  const key = match ? match[0] : 'jarvis';
+  applyThemePreset(key, true);
+  $('#themeStatus').textContent = match ? UJ_THEME_PRESETS[key].name + ' look लागू हुआ। AI image के लिए नीचे वाला image button इस्तेमाल करें।' : '“' + $('#themePrompt').value.trim() + '” के लिए Jarvis Blue visual theme लागू की।';
+});
+$('#themeImage').addEventListener('change', async event => {
+  const file = event.target.files && event.target.files[0];
+  if (!file) return;
+  if (!/^image\/(png|jpeg|webp)$/.test(file.type) || file.size > 8 * 1024 * 1024) {
+    $('#themeStatus').textContent = 'PNG, JPG या WebP image चुनें (अधिकतम 8 MB)।';
+    event.target.value = '';
+    return;
+  }
+  $('#themeStatus').textContent = 'Background तैयार हो रहा है…';
+  try {
+    const source = await new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(reader.result);
+      reader.onerror = () => reject(new Error('Image पढ़ी नहीं जा सकी।'));
+      reader.readAsDataURL(file);
+    });
+    const image = await new Promise((resolve, reject) => {
+      const item = new Image();
+      item.onload = () => resolve(item);
+      item.onerror = () => reject(new Error('Image खुल नहीं पाई।'));
+      item.src = source;
+    });
+    const scale = Math.min(1, 1600 / Math.max(image.naturalWidth, image.naturalHeight));
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.max(1, Math.round(image.naturalWidth * scale));
+    canvas.height = Math.max(1, Math.round(image.naturalHeight * scale));
+    canvas.getContext('2d').drawImage(image, 0, 0, canvas.width, canvas.height);
+    applyUserBackground(canvas.toDataURL('image/webp', .78));
+  } catch (error) {
+    $('#themeStatus').textContent = error.message || 'Background लागू नहीं हो पाया।';
+  } finally { event.target.value = ''; }
+});
+$('#generateThemeImage').addEventListener('click', async () => {
+  const prompt = ($('#themePrompt').value || '').trim();
+  if (!prompt) { $('#themeStatus').textContent = 'पहले Theme का नाम या आइडिया लिखें।'; return; }
+  const button = $('#generateThemeImage');
+  button.disabled = true;
+  $('#themeStatus').textContent = 'AI background बनाया जा रहा है…';
+  try {
+    const result = await api('/api/theme/generate-image', { method: 'POST', body: { prompt } });
+    if (!result.image) throw new Error('Image service से image नहीं मिली।');
+    applyUserBackground(result.image);
+    $('#themeStatus').textContent = 'AI-generated background लागू हो गया है।';
+  } catch (error) {
+    $('#themeStatus').textContent = error.message || 'AI background अभी generate नहीं हो पाया। अपना image upload कर सकते हैं।';
+  } finally { button.disabled = false; }
+});
+$('#resetTheme').addEventListener('click', () => {
+  try { localStorage.removeItem(UJ_THEME_KEY); localStorage.removeItem(UJ_BACKGROUND_KEY); } catch {}
+  $('#appShell').style.removeProperty('background-image');
+  $('#appShell').style.removeProperty('--purple');
+  $('#appShell').style.removeProperty('--panel');
+  $('#appShell').style.removeProperty('--panel-2');
+  $('#themeStatus').textContent = 'Default theme वापस आ गई।';
+});
+restoreSavedTheme();
+
 async function bootstrap() {
   const googleAuthResult = new URLSearchParams(location.search).get('google_auth');
   if (googleAuthResult) history.replaceState(null, '', location.pathname);
