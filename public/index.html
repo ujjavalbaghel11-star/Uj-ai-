@@ -86,7 +86,7 @@
         <button class="mode-button" data-mode="cybersecurity" type="button">Cybersecurity</button>
         <button class="mode-button" data-mode="folax" type="button">Folax Mode</button>
         <button class="mode-button" data-mode="jarvis" type="button">✦ JARVIS</button>
-        <button class="mode-button medical-launch" id="openMedicalLibrary" type="button">📚 Medical Library</button>
+        <button class="mode-button medical-launch" id="openMedicalLibrary" type="button">📚 Medical Library</button>\n        <button class="mode-button" id="openAiTools" type="button">🌐 All AI Tools</button>
       </div>
       <section id="medicalLibraryPanel" class="medical-library" hidden aria-labelledby="medicalLibraryTitle">
         <header class="medical-library-head">
@@ -104,6 +104,22 @@
         <p id="medicalBookCount" class="medical-book-count" role="status">Library load हो रही है…</p>
         <div id="medicalBookGrid" class="medical-book-grid"></div>
         <p class="medical-library-disclaimer">शैक्षिक उपयोग के लिए। यह व्यक्तिगत diagnosis या treatment का विकल्प नहीं है। हर resource की अपनी copyright/licence शर्तें हैं; UJ AI केवल वैध publisher/library links दिखाता है।</p>
+      </section>
+
+      <section id="aiToolsPanel" class="ai-tools-panel" hidden aria-labelledby="aiToolsTitle">
+        <header class="medical-library-head">
+          <div><p class="eyebrow">UJ AI DISCOVERY HUB</p><h2 id="aiToolsTitle">🌐 All AI Tools Directory</h2><p class="muted">AI models, apps, APIs और open-source projects खोजें। हर service की official website देखें।</p></div>
+          <button id="closeAiTools" class="secondary" type="button">← वापस</button>
+        </header>
+        <div class="ai-tools-filters">
+          <label class="sr-only" for="aiToolsSearch">Search AI tools</label>
+          <input id="aiToolsSearch" type="search" placeholder="ChatGPT, image, video, coding, voice…">
+          <label class="sr-only" for="aiToolsCategory">Category</label>
+          <select id="aiToolsCategory"><option value="all">सभी categories</option><option value="chat">Chat & reasoning</option><option value="search">Search & research</option><option value="image">Image & design</option><option value="video">Video & avatar</option><option value="audio">Voice & music</option><option value="code">Coding</option><option value="open">Open-source & local</option><option value="work">Productivity & automation</option><option value="health">Health education</option><option value="security">Cybersecurity education</option></select>
+        </div>
+        <p id="aiToolsCount" class="medical-book-count" role="status">AI tools load हो रहे हैं…</p>
+        <div id="aiToolsGrid" class="medical-book-grid"></div>
+        <p class="medical-library-disclaimer">यह खोजने योग्य directory है, सभी सेवाओं का automatic connection नहीं। API integrations के लिए provider की official API, account, permissions और कभी-कभी paid plan/API key चाहिए। Illegal/abusive AI के नाम, जोखिम और defensive awareness की जानकारी दी जा सकती है; नुकसान या unauthorized access करने वाले tools/links नहीं जोड़े जाएँगे।</p>
       </section>
 
       <section class="phone-control" id="phoneControl" aria-label="Phone controls">
