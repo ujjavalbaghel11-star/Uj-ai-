@@ -19,6 +19,8 @@ function setStatus(message, kind = 'muted') {
   if (el) { el.textContent = message; el.dataset.kind = kind; }
 }
 function setAuthStatus(message) { $('#authStatus').textContent = message; }
+const API_BASE_URL = String(window.UJ_API_BASE_URL || location.origin).replace(/\\/+$/, '');
+const apiUrl = path => new URL(path, `${API_BASE_URL}/`).toString();
 async function api(path, options = {}) {
   const method = (options.method || 'GET').toUpperCase();
   const headers = { ...(options.headers || {}) };
@@ -34,7 +36,7 @@ async function api(path, options = {}) {
   };
   let { response, data } = await send();
   if (response.status === 403 && data.error === 'Security token expired. Refresh and try again.' && !['GET', 'HEAD'].includes(method)) {
-    const sessionResponse = await fetch('/api/auth/session', { credentials: 'same-origin', cache: 'no-store' });
+    const sessionResponse = await fetch(apiUrl('/api/auth/session'), { credentials: 'include', cache: 'no-store' });
     const session = await sessionResponse.json().catch(() => ({}));
     if (!sessionResponse.ok || !session.authenticated || typeof session.csrfToken !== 'string') {
       csrfToken = '';
