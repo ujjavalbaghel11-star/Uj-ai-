@@ -15,6 +15,8 @@ test('Capacitor Android shell is configured for the UJ AI app', () => {
   assert.match(manifest, /android\.intent\.action\.MAIN/);
   assert.match(activity, /extends BridgeActivity/);
   assert.match(gradle, /applicationId "com\.ujai\.app"/);
+  assert.match(config, /https:\/\/uj-ai-1\.onrender\.com/);
+  assert.match(html, /app-config\.js/);
 });
 
 test('voice implementation is currently browser foreground speech, not a background wake-word service', () => {
@@ -23,6 +25,8 @@ test('voice implementation is currently browser foreground speech, not a backgro
   assert.match(app, /window\.SpeechRecognition \|\| window\.webkitSpeechRecognition/);
   assert.match(app, /document\.hidden && voiceConversationActive/);
   assert.match(app, /stopListening\(\)/);
+  assert.match(app, /fetch\(apiUrl\(path\)/);
+  assert.match(app, /credentials: 'include'/);
   assert.doesNotMatch(manifest, /FOREGROUND_SERVICE_MICROPHONE/);
   assert.doesNotMatch(manifest, /foregroundServiceType="microphone"/);
 });
