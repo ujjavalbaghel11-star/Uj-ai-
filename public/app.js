@@ -463,6 +463,56 @@ $('#openMedicalLibrary').addEventListener('click', () => {
 $('#closeMedicalLibrary').addEventListener('click', () => setMedicalLibraryVisible(false));
 $('#medicalBookSearch').addEventListener('input', renderMedicalBooks);
 $('#medicalBookCategory').addEventListener('change', renderMedicalBooks);
+
+let aiToolsItems = [];
+let aiToolsLoaded = false;
+function setAiToolsVisible(visible) {
+  $('#aiToolsPanel').hidden = !visible;
+  $('#medicalLibraryPanel').hidden = visible;
+  $('#phoneControl').hidden = visible;
+  $('#chatMessages').hidden = visible;
+  $('.composer-wrap').hidden = visible;
+  if (visible) { $('#aiToolsSearch').focus(); }
+}
+function renderAiTools() {
+  const query = $('#aiToolsSearch').value.trim().toLowerCase();
+  const category = $('#aiToolsCategory').value;
+  const items = aiToolsItems.filter(item => (category === 'all' || item.category === category)
+    && [item.name,item.description,item.tags.join(' '),item.category].join(' ').toLowerCase().includes(query));
+  const grid = $('#aiToolsGrid');
+  grid.replaceChildren();
+  $('#aiToolsCount').textContent = `${items.length} AI tools दिख रहे हैं · ${aiToolsItems.length} catalogue entries`;
+  for (const item of items) {
+    const card = document.createElement('article'); card.className = 'medical-book-card';
+    const title = document.createElement('h3'); title.textContent = item.name;
+    const meta = document.createElement('div'); meta.className = 'medical-book-meta'; meta.textContent = item.type;
+    const desc = document.createElement('p'); desc.textContent = item.description;
+    const tags = document.createElement('div'); tags.className = 'medical-book-tags';
+    for (const tagText of item.tags) { const tag=document.createElement('span'); tag.className='medical-book-tag'; tag.textContent=tagText; tags.append(tag); }
+    const actions = document.createElement('div'); actions.className='medical-book-actions';
+    const link = document.createElement('a'); link.href=item.url; link.target='_blank'; link.rel='noopener noreferrer'; link.textContent='Official website ↗';
+    actions.append(link); card.append(title,meta,desc,tags,actions); grid.append(card);
+  }
+  if (!items.length) { const empty=document.createElement('p'); empty.className='muted'; empty.textContent='इस खोज में कोई tool नहीं मिला। दूसरा शब्द आज़माएँ।'; grid.append(empty); }
+}
+async function loadAiTools() {
+  if (aiToolsLoaded) { renderAiTools(); return; }
+  $('#aiToolsCount').textContent='AI tools directory load हो रही है…';
+  try {
+    const response=await fetch('/ai-tools.json',{cache:'no-cache'});
+    if(!response.ok) throw new Error('catalogue unavailable');
+    const data=await response.json();
+    if(!Array.isArray(data.items)) throw new Error('invalid catalogue');
+    aiToolsItems=data.items.filter(item=>item && typeof item.name==='string' && typeof item.url==='string'
+      && item.url.startsWith('https://') && Array.isArray(item.tags) && typeof item.category==='string');
+    aiToolsLoaded=true; renderAiTools();
+  } catch { $('#aiToolsCount').textContent='Directory load नहीं हुई। Internet connection जाँचें और फिर कोशिश करें।'; }
+}
+$('#openAiTools').addEventListener('click',()=>{setAiToolsVisible(true);loadAiTools();});
+$('#closeAiTools').addEventListener('click',()=>setAiToolsVisible(false));
+$('#aiToolsSearch').addEventListener('input',renderAiTools);
+$('#aiToolsCategory').addEventListener('change',renderAiTools);
+
 $('#composer').addEventListener('submit', event => { event.preventDefault(); sendMessage($('#messageInput').value); });
 $('#messageInput').addEventListener('keydown', event => {
   if (event.key === 'Enter' && !event.shiftKey) { event.preventDefault(); sendMessage(event.currentTarget.value); }
