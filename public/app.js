@@ -380,6 +380,7 @@ $('[data-phone-action]').forEach(button => button.addEventListener('click', () =
 let medicalLibraryItems = [];
 let medicalLibraryLoaded = false;
 function setMedicalLibraryVisible(visible) {
+  $('#aiToolsPanel').hidden = true;
   $('#medicalLibraryPanel').hidden = !visible;
   $('#phoneControl').hidden = visible;
   $('#chatMessages').hidden = visible;
@@ -468,7 +469,8 @@ let aiToolsItems = [];
 let aiToolsLoaded = false;
 function setAiToolsVisible(visible) {
   $('#aiToolsPanel').hidden = !visible;
-  $('#medicalLibraryPanel').hidden = visible;
+  $('#medicalLibraryPanel').hidden = true;
+  $('#openAiTools').classList.toggle('active', visible);
   $('#phoneControl').hidden = visible;
   $('#chatMessages').hidden = visible;
   $('.composer-wrap').hidden = visible;
