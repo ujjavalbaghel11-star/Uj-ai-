@@ -544,9 +544,11 @@ async function speak(value) {
           const finish = () => {
             if (settled) return;
             settled = true;
+            if (pendingSpeechResolve === finish) pendingSpeechResolve = null;
             if (activeHeyGenAudio === audio) activeHeyGenAudio = null;
             resolve();
           };
+          pendingSpeechResolve = finish;
           audio.onended = finish;
           audio.onerror = finish;
           audio.play().catch(finish);
