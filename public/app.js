@@ -710,7 +710,11 @@ window.addEventListener('pagehide', () => {
   stopVoiceOutput();
 });
 document.addEventListener('visibilitychange', () => {
-  if (document.hidden && voiceConversationActive) stopListening();
+  const nativeVoice = window.Capacitor?.Plugins?.UJVoice;
+  if (document.hidden && voiceConversationActive && !nativeVoice?.startListening) stopListening();
+  if (!document.hidden && voiceConversationActive && nativeVoice?.startListening && !activeRecognition && !voiceRestartTimer) {
+    startListening({ autoSend: true });
+  }
 });
 updateVoiceControls();
 
