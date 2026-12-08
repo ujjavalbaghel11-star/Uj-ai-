@@ -4,7 +4,7 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { DatabaseSync } from 'node:sqlite';
-import { chooseProviderOrder } from './ai-provider-router.js';
+import { chooseProviderOrder, getProviderAvailability } from './ai-provider-router.js';
 
 process.umask(0o077);
 const ROOT = path.dirname(fileURLToPath(import.meta.url));
@@ -358,16 +358,41 @@ async function askOpenAICompatible(baseUrl, apiKey, model, message, history, mod
   if (!answer) throw new Error('Empty model response');
   return answer;
 }
+async function askAnthropic(message, history, mode) {
+  const response = await fetch(process.env.ANTHROPIC_BASE_URL || 'https://api.anthropic.com/v1/messages', {
+    method: 'POST', signal: AbortSignal.timeout(30_000),
+    headers: {
+      'x-api-key': process.env.ANTHROPIC_API_KEY,
+      'anthropic-version': '2023-06-01',
+      'Content-Type': 'application/json'
+    },
+    body: JSON.stringify({
+      model: process.env.ANTHROPIC_MODEL,
+      max_tokens: 1400,
+      system: `${SYSTEM[mode]}\n\n${LANGUAGE_POLICY}\n\n${EMOTIONAL_INTELLIGENCE}`,
+      messages: [...history, { role: 'user', content: message }].map(item => ({
+        role: item.role === 'assistant' ? 'assistant' : 'user',
+        content: String(item.content)
+      }))
+    })
+  });
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) throw new Error(`HTTP ${response.status}`);
+  const answer = data.content?.filter(part => part.type === 'text').map(part => part.text).join('\n').trim();
+  if (!answer) throw new Error('Empty model response');
+  return answer;
+}
 async function askAI(message, history, mode) {
-  const available = {
-    gemini: Boolean(process.env.GEMINI_API_KEY),
-    openai: Boolean(process.env.OPENAI_API_KEY),
-    meta: Boolean(process.env.META_API_KEY && process.env.META_BASE_URL && process.env.META_MODEL)
-  };
+  const available = getProviderAvailability(process.env);
   const providers = {
     gemini: () => askGemini(message, history, mode),
     openai: () => askOpenAICompatible('https://api.openai.com/v1', process.env.OPENAI_API_KEY, process.env.OPENAI_MODEL || 'gpt-4o-mini', message, history, mode),
-    meta: () => askOpenAICompatible(process.env.META_BASE_URL, process.env.META_API_KEY, process.env.META_MODEL, message, history, mode)
+    anthropic: () => askAnthropic(message, history, mode),
+    deepseek: () => askOpenAICompatible('https://api.deepseek.com', process.env.DEEPSEEK_API_KEY, process.env.DEEPSEEK_MODEL || 'deepseek-flash', message, history, mode),
+    meta: () => askOpenAICompatible(process.env.META_BASE_URL, process.env.META_API_KEY, process.env.META_MODEL, message, history, mode),
+    groq: () => askOpenAICompatible(process.env.GROQ_BASE_URL || 'https://api.groq.com/openai/v1', process.env.GROQ_API_KEY, process.env.GROQ_MODEL, message, history, mode),
+    mistral: () => askOpenAICompatible(process.env.MISTRAL_BASE_URL || 'https://api.mistral.ai/v1', process.env.MISTRAL_API_KEY, process.env.MISTRAL_MODEL, message, history, mode),
+    xai: () => askOpenAICompatible(process.env.XAI_BASE_URL || 'https://api.x.ai/v1', process.env.XAI_API_KEY, process.env.XAI_MODEL, message, history, mode)
   };
   const order = chooseProviderOrder({
     message,
@@ -429,7 +454,7 @@ async function handle(req, res) {
       return;
     }
     if (pathname === '/api/health' && req.method === 'GET') {
-      const aiReady = Boolean(process.env.GEMINI_API_KEY || process.env.OPENAI_API_KEY || (process.env.META_API_KEY && process.env.META_BASE_URL && process.env.META_MODEL));
+      const aiReady = Object.values(getProviderAvailability(process.env)).some(Boolean);
       json(res, 200, { ok: true, app: 'UJ AI', version: '3.2.17', aiReady, imageGenerationReady: Boolean(process.env.OPENAI_API_KEY), voiceTtsReady: Boolean(process.env.HEYGEN_API_KEY && process.env.HEYGEN_VOICE_ID), passkeysAvailable: Boolean(webauthn), googleSignInAvailable: false });
       return;
     }
