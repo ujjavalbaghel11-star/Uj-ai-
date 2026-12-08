@@ -375,7 +375,94 @@ function launchPhoneAction(key) {
   window.location.href = target;
   window.setTimeout(() => setStatus(`अगर ${action.label} नहीं खुला, ऊपर का “अब ${action.label} खोलें” button दबाएँ।`), 900);
 }
-$$('[data-phone-action]').forEach(button => button.addEventListener('click', () => launchPhoneAction(button.dataset.phoneAction)));
+$('[data-phone-action]').forEach(button => button.addEventListener('click', () => launchPhoneAction(button.dataset.phoneAction)));
+
+let medicalLibraryItems = [];
+let medicalLibraryLoaded = false;
+function setMedicalLibraryVisible(visible) {
+  $('#medicalLibraryPanel').hidden = !visible;
+  $('#phoneControl').hidden = visible;
+  $('#chatMessages').hidden = visible;
+  $('.composer-wrap').hidden = visible;
+  $('#openMedicalLibrary').classList.toggle('active', visible);
+  if (visible) $('#medicalBookSearch').focus();
+}
+function renderMedicalBooks() {
+  const query = $('#medicalBookSearch').value.trim().toLocaleLowerCase();
+  const category = $('#medicalBookCategory').value;
+  const filtered = medicalLibraryItems.filter(book => {
+    const matchesCategory = category === 'all' || book.subject === category;
+    const haystack = [book.title, book.publisher, book.subject, book.level, book.description, book.edition].join(' ').toLocaleLowerCase();
+    return matchesCategory && haystack.includes(query);
+  });
+  const grid = $('#medicalBookGrid');
+  grid.replaceChildren();
+  $('#medicalBookCount').textContent = filtered.length
+    ? `${filtered.length} resources मिले · publisher/library की original site पर खुलेंगे`
+    : 'इस खोज से कोई resource नहीं मिला। दूसरा शब्द या category आज़माएँ।';
+  for (const book of filtered) {
+    const card = document.createElement('article');
+    card.className = 'medical-book-card';
+    const title = document.createElement('h3');
+    title.textContent = book.title;
+    const meta = document.createElement('div');
+    meta.className = 'medical-book-meta';
+    meta.textContent = `${book.publisher} · ${book.edition}`;
+    const description = document.createElement('p');
+    description.textContent = book.description;
+    const tags = document.createElement('div');
+    tags.className = 'medical-book-tags';
+    for (const value of [book.subject, book.level, book.license]) {
+      const tag = document.createElement('span');
+      tag.className = 'medical-book-tag';
+      tag.textContent = value;
+      tags.append(tag);
+    }
+    const actions = document.createElement('div');
+    actions.className = 'medical-book-actions';
+    const link = document.createElement('a');
+    link.href = book.url;
+    link.target = '_blank';
+    link.rel = 'noopener noreferrer';
+    link.textContent = 'Publisher / Library पर पढ़ें ↗';
+    const ask = document.createElement('button');
+    ask.type = 'button';
+    ask.textContent = 'UJ से topic समझें';
+    ask.addEventListener('click', () => {
+      const prompt = `Mujhe "${book.title}" ke subject "${book.subject}" ko beginner-friendly Hindi/Hinglish mein samjhao. Isse educational study rakho, source aur uncertainty clear karo, aur personal diagnosis ya medicine dose mat dena.`;
+      setMedicalLibraryVisible(false);
+      $('#messageInput').value = prompt;
+      $('#messageInput').focus();
+      sendMessage(prompt);
+    });
+    actions.append(link, ask);
+    card.append(title, meta, description, tags, actions);
+    grid.append(card);
+  }
+}
+async function loadMedicalBooks() {
+  if (medicalLibraryLoaded) { renderMedicalBooks(); return; }
+  $('#medicalBookCount').textContent = 'Medical library load हो रही है…';
+  try {
+    const response = await fetch('/medical-books.json', { cache: 'no-cache' });
+    if (!response.ok) throw new Error('Catalogue unavailable');
+    const data = await response.json();
+    if (!Array.isArray(data.items)) throw new Error('Invalid catalogue');
+    medicalLibraryItems = data.items.filter(item => item && typeof item.title === 'string'
+      && typeof item.url === 'string' && item.url.startsWith('https://'));
+    medicalLibraryLoaded = true;
+    renderMedicalBooks();
+  } catch {
+    $('#medicalBookCount').textContent = 'Library अभी load नहीं हुई। Internet connection जाँचकर फिर कोशिश करें।';
+  }
+}
+$('#openMedicalLibrary').addEventListener('click', () => {
+  setMedicalLibraryVisible(true);
+  loadMedicalBooks();
+});
+$('#closeMedicalLibrary').addEventListener('click', () => setMedicalLibraryVisible(false));
+$('#medicalBookSearch').addEventListener('input', renderMedicalBooks);
+$('#medicalBookCategory').addEventListener('change', renderMedicalBooks);
 $('#composer').addEventListener('submit', event => { event.preventDefault(); sendMessage($('#messageInput').value); });
 $('#messageInput').addEventListener('keydown', event => {
   if (event.key === 'Enter' && !event.shiftKey) { event.preventDefault(); sendMessage(event.currentTarget.value); }
