@@ -49,7 +49,7 @@ test('AI providers are not exposed as a separate option in the chat UI', async (
   assert.doesNotMatch(html, /openAiTools|aiToolsPanel|All AI Tools/);
   assert.doesNotMatch(app, /loadAiTools|renderAiTools|aiToolsItems/);
   assert.doesNotMatch(sw, /ai-tools\.json/);
-  assert.match(sw, /v8-autonomous-chat/);
+  assert.match(sw, /v9-avatar-background/);
 });
 
 test('recognizes only provider adapters with the required server credentials', () => {
