@@ -229,3 +229,37 @@ The feature is not complete when a page or static list is added. Completion requ
 - Prefer current editions for clinical subjects, show publication/edition dates, and flag older editions or content that may have changed. A textbook is a learning reference, not a substitute for current clinical guidelines, manufacturer instructions, or professional judgement.
 - Never claim the catalogue contains every medical book. Show coverage and source limitations honestly, and provide a way to report outdated, incorrect, or rights-related content.
 - Before launch, verify source licences, copyright compliance, privacy and file-security controls, citation quality, and clinical review for high-impact study content.
+
+## Permission-Based AI Calling
+
+This is a planned capability for the existing UJ AI Android app. It is not yet implemented or verified on a real phone.
+
+### Intended user flow
+- The user can ask UJ AI to call a contact by name or number.
+- Before placing any call, UJ AI must show the resolved contact/number and ask for a clear, one-time confirmation.
+- Only after confirmation may it launch a supported Android calling flow. If the device, Android version, default dialer role, or permissions do not support direct call control, fall back to opening the dialer with the number filled in and let the user tap Call.
+- Never place repeat, premium-rate, emergency, or international calls automatically; require the user to review the number and confirm each call.
+- Provide a clear cancel action before dialing and a visible way for the user to end or take over the call.
+
+### AI-assisted conversation
+- Treat live call audio access as a separate, optional capability. Do not assume an ordinary Android app can capture both sides of a cellular call; Android/OEM restrictions and app roles vary.
+- Prefer supported, user-visible call integrations or an explicitly enabled speakerphone/companion workflow where lawful and technically supported. Do not bypass Android privacy controls or use hidden recording.
+- Before an AI speaks to another person, it must clearly identify itself as UJ AI, explain that it is an AI assistant, and not pretend to be the user.
+- The user may choose a clearly disclosed synthetic voice. A voice resembling the user's voice may only be used with the user's explicit informed consent, and must still identify itself as AI; do not use voice cloning to deceive callers or impersonate the user.
+- Do not record, store, transcribe, or share call audio by default. If a future feature offers recording/transcription, require separate informed consent, visible indicators, secure storage controls, retention/deletion settings, and compliance with applicable law and the other participant's privacy.
+- Keep a human takeover/stop control available. If consent, audio routing, identity, or connection state is uncertain, stop AI speech and return control to the user.
+
+### Permissions, privacy, and safeguards
+- Request only the Android permissions and roles actually needed, at the point of use; explain why each is needed.
+- Never call a contact, send DTMF tones, disclose personal information, make commitments, or take consequential actions without explicit user confirmation for that action.
+- Do not make emergency calls on the user's behalf through an AI flow; direct the user to the device's native emergency calling interface.
+- Keep a redacted audit entry for the user's call request and confirmation, not call content.
+- Respect contact permissions, Android call/dialer restrictions, carrier rules, local law, and platform policies. Do not promise universal support across devices.
+
+### Definition of done
+- UI for contact/number review, one-time confirmation, cancel, call status, and human takeover.
+- Android capability/permission checks and safe dialer fallback.
+- Tests proving no call starts without explicit confirmation and that cancel/stop works.
+- Clear AI identity disclosure and consent/privacy handling for any supported audio path.
+- Verification on the target Android device and documentation of unsupported call scenarios.
+
