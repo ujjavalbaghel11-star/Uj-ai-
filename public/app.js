@@ -575,7 +575,45 @@ function stopListening() {
   setStatus('Voice बातचीत बंद है।');
 }
 const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
-function startListening({ autoSend = false } = {}) {
+async function startListening({ autoSend = false } = {}) {
+  const nativeVoice = window.Capacitor?.Plugins?.UJVoice;
+  if (nativeVoice?.startListening) {
+    if (activeRecognition) return;
+    const token = { native: true };
+    activeRecognition = token;
+    updateVoiceControls();
+    setStatus('🎙 Android microphone permission जाँच रहा हूँ…');
+    let transcript = '';
+    try {
+      const result = await nativeVoice.startListening({ language: 'hi-IN', prompt: 'UJ AI — बोलकर पूछें' });
+      transcript = String(result?.transcript || '').trim();
+      if (!transcript) setStatus('आवाज़ समझ नहीं आई। फिर से बोलें।', 'error');
+      else if (autoSend && voiceConversationActive) {
+        setStatus('आपका सवाल भेज रहा हूँ…');
+        await sendMessage(transcript, { fromVoice: true });
+      } else {
+        const input = $('#messageInput');
+        input.value = `${input.value}${input.value ? ' ' : ''}${transcript}`;
+        input.focus();
+        setStatus('Voice text तैयार है। Send दबाएँ।', 'success');
+      }
+    } catch (error) {
+      setStatus(error?.message || 'Android voice input शुरू नहीं हो पाया।', 'error');
+      if (/permission|denied/i.test(error?.message || '')) voiceConversationActive = false;
+    } finally {
+      if (activeRecognition === token) activeRecognition = null;
+      updateVoiceControls();
+    }
+    if (voiceConversationActive && autoSend && !document.hidden) {
+      voiceRetryDelay = transcript ? 500 : Math.min(Math.max(voiceRetryDelay * 1.7, 900), 5000);
+      if (voiceRestartTimer) clearTimeout(voiceRestartTimer);
+      voiceRestartTimer = window.setTimeout(() => {
+        voiceRestartTimer = null;
+        if (voiceConversationActive && !activeRecognition && !document.hidden) startListening({ autoSend: true });
+      }, voiceRetryDelay);
+    }
+    return;
+  }
   if (!SpeechRecognition) {
     setStatus('इस browser में speech recognition उपलब्ध नहीं है। Chrome Android पर HTTPS में कोशिश करें या keyboard से लिखें।', 'error');
     if (voiceConversationActive) stopListening();
@@ -602,8 +640,7 @@ function startListening({ autoSend = false } = {}) {
       if (event.results[i].isFinal) finalTranscript += transcript;
       else interim += transcript;
     }
-    if (autoSend) setStatus(interim ? `सुन रहा हूँ: ${interim}` : 'आपकी आवाज़ समझ रहा हूँ…');
-    else setStatus(interim ? `सुन रहा हूँ: ${interim}` : 'आवाज़ समझ रहा हूँ…');
+    setStatus(interim ? `सुन रहा हूँ: ${interim}` : 'आवाज़ समझ रहा हूँ…');
   };
   recognition.onerror = event => {
     const messages = { 'not-allowed': 'Microphone permission blocked है। Browser settings में अनुमति दें।', 'no-speech': 'आवाज़ सुनाई नहीं दी। फिर से सुनने की कोशिश करूँगा।', 'audio-capture': 'इस device पर microphone नहीं मिला।', 'network': 'Speech recognition network उपलब्ध नहीं है। Internet जाँचें।', 'aborted': 'Voice listening रोकी गई।' };
@@ -648,7 +685,7 @@ $('#stopSpeaking').addEventListener('click', () => {
 });
 $('#voiceConversation').addEventListener('click', () => {
   if (voiceConversationActive) { stopListening(); return; }
-  if (!SpeechRecognition) { setStatus('इस browser में hands-free voice conversation supported नहीं है। Chrome Android पर HTTPS में कोशिश करें।', 'error'); return; }
+  if (!SpeechRecognition && !window.Capacitor?.Plugins?.UJVoice?.startListening) { setStatus('इस browser में voice input उपलब्ध नहीं है।', 'error'); return; }
   if (!('speechSynthesis' in window)) { setStatus('इस browser में AI voice output उपलब्ध नहीं है।', 'error'); return; }
   if (voiceRestartTimer) { clearTimeout(voiceRestartTimer); voiceRestartTimer = null; }
   voiceOutput = true;
