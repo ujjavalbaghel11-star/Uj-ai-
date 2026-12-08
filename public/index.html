@@ -10,6 +10,7 @@
   <link rel="manifest" href="/manifest.webmanifest">
   <link rel="icon" href="/icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="/icon-192.png">
+  <script src="/app-config.js" defer></script>
   <link rel="stylesheet" href="/app.css">
   <title>UJ AI — Personal Assistant</title>
 </head>
@@ -85,7 +86,26 @@
         <button class="mode-button" data-mode="cybersecurity" type="button">Cybersecurity</button>
         <button class="mode-button" data-mode="folax" type="button">Folax Mode</button>
         <button class="mode-button" data-mode="jarvis" type="button">✦ JARVIS</button>
+        <button class="mode-button medical-launch" id="openMedicalLibrary" type="button">📚 Medical Library</button>
+
       </div>
+      <section id="medicalLibraryPanel" class="medical-library" hidden aria-labelledby="medicalLibraryTitle">
+        <header class="medical-library-head">
+          <div><p class="eyebrow">UJ AI KNOWLEDGE CENTER</p><h2 id="medicalLibraryTitle">📚 Medical Books & Health Library</h2><p class="muted">किताबें, मेडिकल विषय और भरोसेमंद reference sources खोजें।</p></div>
+          <button id="closeMedicalLibrary" class="secondary" type="button">← वापस</button>
+        </header>
+        <div class="medical-library-tools">
+          <label class="sr-only" for="medicalBookSearch">Search medical books</label>
+          <input id="medicalBookSearch" type="search" placeholder="किताब, लेखक या विषय खोजें…">
+          <label class="sr-only" for="medicalBookCategory">Category</label>
+          <select id="medicalBookCategory">
+            <option value="all">सभी विषय</option><option value="Anatomy">Anatomy & Physiology</option><option value="Nursing">Nursing</option><option value="Pharmacology">Pharmacology</option><option value="Medical Terminology">Medical Terminology</option><option value="Reference">Medical Reference</option>
+          </select>
+        </div>
+        <p id="medicalBookCount" class="medical-book-count" role="status">Library load हो रही है…</p>
+        <div id="medicalBookGrid" class="medical-book-grid"></div>
+        <p class="medical-library-disclaimer">शैक्षिक उपयोग के लिए। यह व्यक्तिगत diagnosis या treatment का विकल्प नहीं है। हर resource की अपनी copyright/licence शर्तें हैं; UJ AI केवल वैध publisher/library links दिखाता है।</p>
+      </section>
 
       <section class="phone-control" id="phoneControl" aria-label="Phone controls">
         <div class="phone-control-head">

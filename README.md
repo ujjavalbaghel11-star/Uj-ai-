@@ -13,7 +13,7 @@ A responsive Hindi/Hinglish Progressive Web App for Android, iPhone and desktop 
 - Opaque server-side sessions in HttpOnly, SameSite cookies, CSRF token checks, same-origin checks and basic rate limits.
 - Account-owned chats and messages stored in SQLite; signing into the same account on another device loads the same chat history.
 - Optional platform passkeys through WebAuthn for device biometrics/security keys, when the host is HTTPS and the server dependency is installed.
-- Server-only AI provider keys and silent automatic fallback order: Gemini, OpenAI, then an optional OpenAI-compatible Meta-hosted endpoint.
+- Server-only AI provider keys and task-aware automatic fallback across configured Gemini, OpenAI, Anthropic, DeepSeek, Meta-compatible, Groq, Mistral and xAI endpoints.
 - A Capacitor configuration file is included as a future native-packaging starting point.
 
 ## Requirements
@@ -50,7 +50,8 @@ If the WebAuthn package is not installed, email/password login and chat sync sti
 
 ## AI provider fallback
 
-The backend silently tries configured providers in `UJ_AI_PROVIDER_ORDER` (default `gemini,openai,meta`). Gemini uses `GEMINI_MODEL` (default `gemini-2.5-flash`) and the Google Generative Language API. `GEMINI_API_BASE_URL` is an optional server-only override for a trusted compatible proxy or automated tests; normally leave it unset. The Meta option is a configurable OpenAI-compatible endpoint, not a claim that a Meta account has already been connected. Provider identity is not shown in the chat UI. Only the server reads provider keys.
+The backend silently selects a provider order based on the request type (coding, research, reasoning or general chat), then tries only adapters whose server-side credentials are configured. Supported adapters are Gemini, OpenAI, Anthropic Claude, DeepSeek, a configurable Meta-compatible endpoint, Groq, Mistral and xAI. The chat UI never exposes a provider picker or provider directory. Optional HeyGen TTS can provide a consistent UJ voice when `HEYGEN_API_KEY` and `HEYGEN_VOICE_ID` are configured; it may consume account credits, and the app falls back to the device speech engine when unavailable. The device voice selector prefers feminine-sounding Hindi/Indian English voices when installed. Provider keys stay on the server and must be set in the hosting secret/environment settings; this repository does not contain or create paid API access. DeepSeek uses its documented OpenAI-compatible chat-completions endpoint. Anthropic uses its Messages API. All other compatible adapters use their provider's official OpenAI-compatible endpoint. Provider/model availability and pricing can change; configure a currently supported model name in the matching environment variable. An adapter being present in code does not mean its account credentials are configured or that requests have been live-tested.
+
 
 ## Native Android project (v3.2.12)
 

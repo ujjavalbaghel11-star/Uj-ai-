@@ -5,6 +5,8 @@ let authMode = 'login';
 let currentChatId = null;
 let currentMode = 'personal';
 let voiceOutput = true;
+let voiceTtsAvailable = false;
+let activeHeyGenAudio = null;
 let voiceConversationActive = false;
 let activeRecognition = null;
 let speechQueueToken = 0;
@@ -19,14 +21,16 @@ function setStatus(message, kind = 'muted') {
   if (el) { el.textContent = message; el.dataset.kind = kind; }
 }
 function setAuthStatus(message) { $('#authStatus').textContent = message; }
+const API_BASE_URL = String(window.UJ_API_BASE_URL || location.origin);
+const apiUrl = path => new URL(path, `${API_BASE_URL}/`).toString();
 async function api(path, options = {}) {
   const method = (options.method || 'GET').toUpperCase();
   const headers = { ...(options.headers || {}) };
   if (options.body !== undefined) headers['Content-Type'] = 'application/json';
   if (!['GET', 'HEAD'].includes(method) && csrfToken) headers['X-CSRF-Token'] = csrfToken;
   const send = async () => {
-    const response = await fetch(path, {
-      method, headers, credentials: 'same-origin',
+    const response = await fetch(apiUrl(path), {
+      method, headers, credentials: 'include',
       body: options.body === undefined ? undefined : JSON.stringify(options.body)
     });
     const data = await response.json().catch(() => ({}));
@@ -34,7 +38,7 @@ async function api(path, options = {}) {
   };
   let { response, data } = await send();
   if (response.status === 403 && data.error === 'Security token expired. Refresh and try again.' && !['GET', 'HEAD'].includes(method)) {
-    const sessionResponse = await fetch('/api/auth/session', { credentials: 'same-origin', cache: 'no-store' });
+    const sessionResponse = await fetch(apiUrl('/api/auth/session'), { credentials: 'include', cache: 'no-store' });
     const session = await sessionResponse.json().catch(() => ({}));
     if (!sessionResponse.ok || !session.authenticated || typeof session.csrfToken !== 'string') {
       csrfToken = '';
@@ -82,7 +86,16 @@ function messageElement(message) {
   wrapper.className = `message ${message.role}`;
   const role = document.createElement('div');
   role.className = 'message-role';
-  role.textContent = message.role === 'user' ? 'आप' : 'UJ AI';
+  if (message.role === 'assistant') {
+    const avatar = document.createElement('img');
+    avatar.className = 'message-avatar';
+    avatar.src = '/images/uj-avatar.jpg';
+    avatar.alt = '';
+    role.append(avatar);
+  }
+  const roleLabel = document.createElement('span');
+  roleLabel.textContent = message.role === 'user' ? 'आप' : 'UJ AI';
+  role.append(roleLabel);
   const body = document.createElement('div');
   body.textContent = message.content;
   wrapper.append(role, body);
@@ -96,7 +109,7 @@ function renderMessages(messages) {
     const welcome = document.createElement('section');
     welcome.id = 'welcome';
     welcome.className = 'welcome-panel';
-    welcome.innerHTML = '<div class="welcome-orb">UJ</div><p class="eyebrow">NAMASTE</p><h1>आज क्या सीखें या बनाएं?</h1><p class="muted">Hindi या Hinglish में पूछें। आपकी chat history account के साथ sync होती है।</p><div class="suggestion-grid"><button class="suggestion" data-prompt="Mujhe aaj ke din ka simple plan banane mein help karo.">आज का plan बनाओ</button><button class="suggestion" data-prompt="Nursing study ke liye vital signs ko simple Hindi mein samjhao.">Nursing topic समझाओ</button><button class="suggestion" data-prompt="Mujhe JavaScript ka ek beginner-friendly example samjhao.">Coding शुरू करें</button><button class="suggestion" data-prompt="Cybersecurity ke basic defensive principles Hindi mein samjhao.">Cybersecurity सीखें</button></div>';
+    welcome.innerHTML = '<img class="uj-avatar" src="/images/uj-avatar.jpg" alt="UJ AI avatar"><p class="eyebrow">NAMASTE</p><h1>आज क्या सीखें या बनाएं?</h1><p class="muted">Hindi या Hinglish में पूछें। आपकी chat history account के साथ sync होती है।</p><div class="suggestion-grid"><button class="suggestion" data-prompt="Mujhe aaj ke din ka simple plan banane mein help karo.">आज का plan बनाओ</button><button class="suggestion" data-prompt="Nursing study ke liye vital signs ko simple Hindi mein samjhao.">Nursing topic समझाओ</button><button class="suggestion" data-prompt="Mujhe JavaScript ka ek beginner-friendly example samjhao.">Coding शुरू करें</button><button class="suggestion" data-prompt="Cybersecurity ke basic defensive principles Hindi mein samjhao.">Cybersecurity सीखें</button></div>';
     area.append(welcome);
   } else {
     for (const item of messages) area.append(messageElement(item));
@@ -158,6 +171,7 @@ async function enterApp(user) {
   }
   showApp(user);
   const health = await api('/api/health');
+  voiceTtsAvailable = Boolean(health.voiceTtsReady);
   $('#connectionStatus').textContent = health.aiReady ? 'Secure server connected' : 'AI server key setup pending';
   $('#googleLogin').hidden = !health.googleSignInAvailable;
   $('#passkeyLogin').hidden = !health.passkeysAvailable || !window.PublicKeyCredential;
@@ -373,7 +387,95 @@ function launchPhoneAction(key) {
   window.location.href = target;
   window.setTimeout(() => setStatus(`अगर ${action.label} नहीं खुला, ऊपर का “अब ${action.label} खोलें” button दबाएँ।`), 900);
 }
-$$('[data-phone-action]').forEach(button => button.addEventListener('click', () => launchPhoneAction(button.dataset.phoneAction)));
+$('[data-phone-action]').forEach(button => button.addEventListener('click', () => launchPhoneAction(button.dataset.phoneAction)));
+
+let medicalLibraryItems = [];
+let medicalLibraryLoaded = false;
+function setMedicalLibraryVisible(visible) {
+  $('#medicalLibraryPanel').hidden = !visible;
+  $('#phoneControl').hidden = visible;
+  $('#chatMessages').hidden = visible;
+  $('.composer-wrap').hidden = visible;
+  $('#openMedicalLibrary').classList.toggle('active', visible);
+  if (visible) $('#medicalBookSearch').focus();
+}
+function renderMedicalBooks() {
+  const query = $('#medicalBookSearch').value.trim().toLocaleLowerCase();
+  const category = $('#medicalBookCategory').value;
+  const filtered = medicalLibraryItems.filter(book => {
+    const matchesCategory = category === 'all' || book.subject === category;
+    const haystack = [book.title, book.publisher, book.subject, book.level, book.description, book.edition].join(' ').toLocaleLowerCase();
+    return matchesCategory && haystack.includes(query);
+  });
+  const grid = $('#medicalBookGrid');
+  grid.replaceChildren();
+  $('#medicalBookCount').textContent = filtered.length
+    ? `${filtered.length} resources मिले · publisher/library की original site पर खुलेंगे`
+    : 'इस खोज से कोई resource नहीं मिला। दूसरा शब्द या category आज़माएँ।';
+  for (const book of filtered) {
+    const card = document.createElement('article');
+    card.className = 'medical-book-card';
+    const title = document.createElement('h3');
+    title.textContent = book.title;
+    const meta = document.createElement('div');
+    meta.className = 'medical-book-meta';
+    meta.textContent = `${book.publisher} · ${book.edition}`;
+    const description = document.createElement('p');
+    description.textContent = book.description;
+    const tags = document.createElement('div');
+    tags.className = 'medical-book-tags';
+    for (const value of [book.subject, book.level, book.license]) {
+      const tag = document.createElement('span');
+      tag.className = 'medical-book-tag';
+      tag.textContent = value;
+      tags.append(tag);
+    }
+    const actions = document.createElement('div');
+    actions.className = 'medical-book-actions';
+    const link = document.createElement('a');
+    link.href = book.url;
+    link.target = '_blank';
+    link.rel = 'noopener noreferrer';
+    link.textContent = 'Publisher / Library पर पढ़ें ↗';
+    const ask = document.createElement('button');
+    ask.type = 'button';
+    ask.textContent = 'UJ से topic समझें';
+    ask.addEventListener('click', () => {
+      const prompt = `Mujhe "${book.title}" ke subject "${book.subject}" ko beginner-friendly Hindi/Hinglish mein samjhao. Isse educational study rakho, source aur uncertainty clear karo, aur personal diagnosis ya medicine dose mat dena.`;
+      setMedicalLibraryVisible(false);
+      $('#messageInput').value = prompt;
+      $('#messageInput').focus();
+      sendMessage(prompt);
+    });
+    actions.append(link, ask);
+    card.append(title, meta, description, tags, actions);
+    grid.append(card);
+  }
+}
+async function loadMedicalBooks() {
+  if (medicalLibraryLoaded) { renderMedicalBooks(); return; }
+  $('#medicalBookCount').textContent = 'Medical library load हो रही है…';
+  try {
+    const response = await fetch('/medical-books.json', { cache: 'no-cache' });
+    if (!response.ok) throw new Error('Catalogue unavailable');
+    const data = await response.json();
+    if (!Array.isArray(data.items)) throw new Error('Invalid catalogue');
+    medicalLibraryItems = data.items.filter(item => item && typeof item.title === 'string'
+      && typeof item.url === 'string' && item.url.startsWith('https://'));
+    medicalLibraryLoaded = true;
+    renderMedicalBooks();
+  } catch {
+    $('#medicalBookCount').textContent = 'Library अभी load नहीं हुई। Internet connection जाँचकर फिर कोशिश करें।';
+  }
+}
+$('#openMedicalLibrary').addEventListener('click', () => {
+  setMedicalLibraryVisible(true);
+  loadMedicalBooks();
+});
+$('#closeMedicalLibrary').addEventListener('click', () => setMedicalLibraryVisible(false));
+$('#medicalBookSearch').addEventListener('input', renderMedicalBooks);
+$('#medicalBookCategory').addEventListener('change', renderMedicalBooks);
+
 $('#composer').addEventListener('submit', event => { event.preventDefault(); sendMessage($('#messageInput').value); });
 $('#messageInput').addEventListener('keydown', event => {
   if (event.key === 'Enter' && !event.shiftKey) { event.preventDefault(); sendMessage(event.currentTarget.value); }
@@ -418,21 +520,53 @@ function chooseSpeechVoice(lang) {
   if (!('speechSynthesis' in window)) return null;
   const voices = speechSynthesis.getVoices();
   const base = lang.toLowerCase().split('-')[0];
-  return voices.find(voice => voice.lang.toLowerCase() === lang.toLowerCase())
-    || voices.find(voice => voice.lang.toLowerCase().startsWith(`${base}-`))
-    || voices.find(voice => voice.lang.toLowerCase().startsWith('en-in'))
-    || null;
+  const languageMatches = voices.filter(voice => voice.lang.toLowerCase() === lang.toLowerCase())
+    .concat(voices.filter(voice => voice.lang.toLowerCase().startsWith(`${base}-`) && voice.lang.toLowerCase() !== lang.toLowerCase()));
+  const feminine = languageMatches.find(voice => /female|woman|girl|priti|lekha|heera|samantha|kalpana|aditi/i.test(voice.name));
+  return feminine || languageMatches[0] || voices.find(voice => voice.lang.toLowerCase().startsWith('en-in')) || null;
 }
-function speak(value) {
-  if (!voiceOutput || !('speechSynthesis' in window) || !('SpeechSynthesisUtterance' in window)) return Promise.resolve();
+async function speak(value) {
+  if (!voiceOutput) return;
   stopVoiceOutput();
   const token = ++speechQueueToken;
+  if (voiceTtsAvailable) {
+    try {
+      const generated = await api('/api/voice/tts', {
+        method: 'POST',
+        body: { text: String(value).slice(0, 5000) }
+      });
+      if (token !== speechQueueToken) return;
+      if (typeof generated.audioUrl === 'string' && generated.audioUrl.startsWith('https://')) {
+        await new Promise(resolve => {
+          const audio = new Audio(generated.audioUrl);
+          activeHeyGenAudio = audio;
+          let settled = false;
+          const finish = () => {
+            if (settled) return;
+            settled = true;
+            if (pendingSpeechResolve === finish) pendingSpeechResolve = null;
+            if (activeHeyGenAudio === audio) activeHeyGenAudio = null;
+            resolve();
+          };
+          pendingSpeechResolve = finish;
+          audio.onended = finish;
+          audio.onerror = finish;
+          audio.play().catch(finish);
+        });
+        return;
+      }
+    } catch {
+      // If the optional server-side voice is unavailable, use the device speech engine.
+    }
+  }
+  if (token !== speechQueueToken || !('speechSynthesis' in window) || !('SpeechSynthesisUtterance' in window)) return;
   return new Promise(resolve => {
     let settled = false;
     const finish = () => {
       if (settled) return;
       settled = true;
       if (pendingSpeechResolve === finish) pendingSpeechResolve = null;
+      $('.uj-avatar')?.classList.remove('speaking');
       resolve();
     };
     pendingSpeechResolve = finish;
@@ -444,6 +578,7 @@ function speak(value) {
     if (voice) utterance.voice = voice;
     utterance.onend = () => { if (token === speechQueueToken) finish(); };
     utterance.onerror = () => { if (token === speechQueueToken) finish(); };
+    $('.uj-avatar')?.classList.add('speaking');
     try { speechSynthesis.speak(utterance); } catch { finish(); }
   });
 }
@@ -452,6 +587,8 @@ function stopVoiceOutput() {
   const finish = pendingSpeechResolve;
   pendingSpeechResolve = null;
   if ('speechSynthesis' in window) speechSynthesis.cancel();
+  if (activeHeyGenAudio) { activeHeyGenAudio.pause(); activeHeyGenAudio.currentTime = 0; activeHeyGenAudio = null; }
+  $('.uj-avatar')?.classList.remove('speaking');
   if (finish) finish();
 }
 function updateVoiceControls() {
@@ -474,7 +611,45 @@ function stopListening() {
   setStatus('Voice बातचीत बंद है।');
 }
 const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
-function startListening({ autoSend = false } = {}) {
+async function startListening({ autoSend = false } = {}) {
+  const nativeVoice = window.Capacitor?.Plugins?.UJVoice;
+  if (nativeVoice?.startListening) {
+    if (activeRecognition) return;
+    const token = { native: true };
+    activeRecognition = token;
+    updateVoiceControls();
+    setStatus('🎙 Android microphone permission जाँच रहा हूँ…');
+    let transcript = '';
+    try {
+      const result = await nativeVoice.startListening({ language: 'hi-IN', prompt: 'UJ AI — बोलकर पूछें' });
+      transcript = String(result?.transcript || '').trim();
+      if (!transcript) setStatus('आवाज़ समझ नहीं आई। फिर से बोलें।', 'error');
+      else if (autoSend && voiceConversationActive) {
+        setStatus('आपका सवाल भेज रहा हूँ…');
+        await sendMessage(transcript, { fromVoice: true });
+      } else {
+        const input = $('#messageInput');
+        input.value = `${input.value}${input.value ? ' ' : ''}${transcript}`;
+        input.focus();
+        setStatus('Voice text तैयार है। Send दबाएँ।', 'success');
+      }
+    } catch (error) {
+      setStatus(error?.message || 'Android voice input शुरू नहीं हो पाया।', 'error');
+      if (/permission|denied/i.test(error?.message || '')) voiceConversationActive = false;
+    } finally {
+      if (activeRecognition === token) activeRecognition = null;
+      updateVoiceControls();
+    }
+    if (voiceConversationActive && autoSend && !document.hidden) {
+      voiceRetryDelay = transcript ? 500 : Math.min(Math.max(voiceRetryDelay * 1.7, 900), 5000);
+      if (voiceRestartTimer) clearTimeout(voiceRestartTimer);
+      voiceRestartTimer = window.setTimeout(() => {
+        voiceRestartTimer = null;
+        if (voiceConversationActive && !activeRecognition && !document.hidden) startListening({ autoSend: true });
+      }, voiceRetryDelay);
+    }
+    return;
+  }
   if (!SpeechRecognition) {
     setStatus('इस browser में speech recognition उपलब्ध नहीं है। Chrome Android पर HTTPS में कोशिश करें या keyboard से लिखें।', 'error');
     if (voiceConversationActive) stopListening();
@@ -501,8 +676,7 @@ function startListening({ autoSend = false } = {}) {
       if (event.results[i].isFinal) finalTranscript += transcript;
       else interim += transcript;
     }
-    if (autoSend) setStatus(interim ? `सुन रहा हूँ: ${interim}` : 'आपकी आवाज़ समझ रहा हूँ…');
-    else setStatus(interim ? `सुन रहा हूँ: ${interim}` : 'आवाज़ समझ रहा हूँ…');
+    setStatus(interim ? `सुन रहा हूँ: ${interim}` : 'आवाज़ समझ रहा हूँ…');
   };
   recognition.onerror = event => {
     const messages = { 'not-allowed': 'Microphone permission blocked है। Browser settings में अनुमति दें।', 'no-speech': 'आवाज़ सुनाई नहीं दी। फिर से सुनने की कोशिश करूँगा।', 'audio-capture': 'इस device पर microphone नहीं मिला।', 'network': 'Speech recognition network उपलब्ध नहीं है। Internet जाँचें।', 'aborted': 'Voice listening रोकी गई।' };
@@ -547,7 +721,7 @@ $('#stopSpeaking').addEventListener('click', () => {
 });
 $('#voiceConversation').addEventListener('click', () => {
   if (voiceConversationActive) { stopListening(); return; }
-  if (!SpeechRecognition) { setStatus('इस browser में hands-free voice conversation supported नहीं है। Chrome Android पर HTTPS में कोशिश करें।', 'error'); return; }
+  if (!SpeechRecognition && !window.Capacitor?.Plugins?.UJVoice?.startListening) { setStatus('इस browser में voice input उपलब्ध नहीं है।', 'error'); return; }
   if (!('speechSynthesis' in window)) { setStatus('इस browser में AI voice output उपलब्ध नहीं है।', 'error'); return; }
   if (voiceRestartTimer) { clearTimeout(voiceRestartTimer); voiceRestartTimer = null; }
   voiceOutput = true;
@@ -572,7 +746,11 @@ window.addEventListener('pagehide', () => {
   stopVoiceOutput();
 });
 document.addEventListener('visibilitychange', () => {
-  if (document.hidden && voiceConversationActive) stopListening();
+  const nativeVoice = window.Capacitor?.Plugins?.UJVoice;
+  if (document.hidden && voiceConversationActive && !nativeVoice?.startListening) stopListening();
+  if (!document.hidden && voiceConversationActive && nativeVoice?.startListening && !activeRecognition && !voiceRestartTimer) {
+    startListening({ autoSend: true });
+  }
 });
 updateVoiceControls();
 

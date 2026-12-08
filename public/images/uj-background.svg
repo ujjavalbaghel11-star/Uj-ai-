@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 1000" role="img" aria-label="Abstract dark blue AI atmosphere">
+<defs>
+  <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#071020"/><stop offset=".55" stop-color="#101a36"/><stop offset="1" stop-color="#080d1b"/></linearGradient>
+  <radialGradient id="glow"><stop stop-color="#236cff" stop-opacity=".3"/><stop offset="1" stop-color="#236cff" stop-opacity="0"/></radialGradient>
+  <pattern id="grid" width="64" height="64" patternUnits="userSpaceOnUse"><path d="M64 0H0V64" fill="none" stroke="#5f8fff" stroke-opacity=".08" stroke-width="1"/></pattern>
+  <linearGradient id="line" x1="0" x2="1"><stop stop-color="#19c8ff" stop-opacity="0"/><stop offset=".5" stop-color="#19c8ff" stop-opacity=".42"/><stop offset="1" stop-color="#a16bff" stop-opacity="0"/></linearGradient>
+</defs>
+<rect width="1600" height="1000" fill="url(#bg)"/>
+<rect width="1600" height="1000" fill="url(#grid)"/>
+<circle cx="1180" cy="160" r="520" fill="url(#glow)"/>
+<circle cx="300" cy="850" r="480" fill="url(#glow)"/>
+<g fill="none" stroke="url(#line)" stroke-width="2">
+<path d="M0 210H230l55-55h170l60-60h190"/><path d="M1600 760h-250l-60 60h-200l-60 60h-190"/>
+<path d="M80 0v130l70 70v130l60 60"/><path d="M1480 1000V850l-70-70V650l-60-60"/>
+</g>
+<g fill="#61cfff" opacity=".5"><circle cx="455" cy="95" r="4"/><circle cx="1260" cy="760" r="4"/><circle cx="210" cy="390" r="3"/><circle cx="1400" cy="590" r="3"/></g>
+</svg>

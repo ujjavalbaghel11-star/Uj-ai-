@@ -4,7 +4,7 @@
 @media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;transition:none!important}}
 
 /* Optional user-provided background image: public/images/uj-background.jpg */
-.app-shell{background-image:linear-gradient(rgba(7,12,27,.78),rgba(7,12,27,.86)),url('/images/uj-background.jpg');background-size:cover;background-position:center;background-attachment:fixed}
+.app-shell{background-image:linear-gradient(rgba(7,12,27,.78),rgba(7,12,27,.86)),url('/images/uj-background.svg');background-size:cover;background-position:center;background-attachment:fixed}
 .workspace{background:transparent}
 
 .phone-control{margin:7px 22px 4px;padding:12px 14px;border:1px solid #354566;border-radius:16px;background:linear-gradient(110deg,#172642,#171d39);box-shadow:0 8px 28px #0002}.phone-control-head{display:flex;align-items:center;justify-content:space-between;gap:12px}.phone-control-head strong{display:block;font-size:12px}.phone-control-head small{display:block;color:var(--muted);font-size:10px;margin-top:2px}.phone-badge{font-size:9px;letter-spacing:1px;padding:4px 7px;border-radius:99px;background:#285e61;color:#9ff7e8}.phone-action-grid{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:6px;margin-top:10px}.phone-action-grid button{min-height:36px;padding:6px 5px;border:1px solid #344463;border-radius:10px;background:#202d4a;color:#e6edff;font-size:10px}.phone-action-grid button:active{background:#5147a8}.phone-control-note{font-size:9px;color:#9eabc9;margin:8px 1px 0;line-height:1.4}
@@ -14,3 +14,37 @@
 @media(max-width:390px){.phone-control{padding:10px}.phone-action-grid button{font-size:9px}}
 
 .phone-open-button{margin-top:8px;padding:8px 12px;border:1px solid #756be0;border-radius:10px;background:#5147a8;color:#fff;font-size:12px}
+
+
+/* Medical Books Library */
+.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+.medical-library{flex:1;min-height:0;overflow:auto;padding:18px max(16px,calc((100% - 980px)/2)) 26px}
+.medical-library-head{display:flex;align-items:center;justify-content:space-between;gap:14px;margin-bottom:16px}
+.medical-library-head h2{font-size:clamp(19px,3vw,25px);margin:2px 0}
+.medical-library-head .eyebrow{margin:0}
+.medical-library-head p{margin:4px 0;font-size:12px}
+.medical-library-tools{display:grid;grid-template-columns:minmax(0,1fr) minmax(170px,230px);gap:9px}
+.medical-library-tools input,.medical-library-tools select{width:100%;min-width:0;border:1px solid var(--line);border-radius:12px;background:#111a30;color:var(--text);padding:12px;font:inherit}
+.medical-book-count{font-size:11px;color:var(--muted);margin:12px 2px}
+.medical-book-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.medical-book-card{min-width:0;border:1px solid #344463;border-radius:15px;padding:14px;background:linear-gradient(145deg,#192642,#141c32);display:flex;flex-direction:column;gap:8px}
+.medical-book-card h3{font-size:14px;line-height:1.35;margin:0}
+.medical-book-meta{font-size:10px;color:#aebbd8}
+.medical-book-card p{font-size:11px;line-height:1.5;color:#d3dcf1;margin:0}
+.medical-book-tags{display:flex;flex-wrap:wrap;gap:5px}
+.medical-book-tag{font-size:9px;border:1px solid #435273;border-radius:99px;padding:3px 7px;color:#c9d5f0}
+.medical-book-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:auto;padding-top:5px}
+.medical-book-actions a,.medical-book-actions button{font-size:10px;text-decoration:none;border:1px solid #5e65a5;border-radius:9px;padding:8px 10px;background:#292b55;color:white}
+.medical-book-actions button{background:#202d4a;border-color:#405477}
+.medical-library-disclaimer{font-size:10px;color:#aab5d1;border-top:1px solid var(--line);padding-top:12px;margin-top:16px;line-height:1.5}
+@media(max-width:620px){.medical-library{padding:13px}.medical-library-head{align-items:flex-start}.medical-library-head .secondary{white-space:nowrap;padding:8px}.medical-library-tools{grid-template-columns:1fr}.medical-book-grid{grid-template-columns:1fr}}
+
+
+/* UJ assistant avatar and atmospheric background */
+.uj-avatar{display:block;width:104px;height:104px;object-fit:cover;object-position:center;border-radius:50%;margin:0 auto 12px;border:2px solid #6e8fff;box-shadow:0 0 0 6px #6e8fff20,0 0 38px #16bdfb55;animation:uj-float 4s ease-in-out infinite}
+.uj-avatar.speaking{animation:uj-speaking .8s ease-in-out infinite alternate;box-shadow:0 0 0 7px #6e8fff33,0 0 46px #18d8c4aa}
+.message-role{display:flex;align-items:center;gap:7px}
+.message-avatar{width:22px;height:22px;object-fit:cover;border-radius:50%;border:1px solid #718cff}
+@keyframes uj-float{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}
+@keyframes uj-speaking{from{transform:scale(1)}to{transform:scale(1.055)}}
+@media(prefers-reduced-motion:reduce){.uj-avatar,.uj-avatar.speaking{animation:none}}
