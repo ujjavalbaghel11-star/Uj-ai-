@@ -14,3 +14,27 @@
 @media(max-width:390px){.phone-control{padding:10px}.phone-action-grid button{font-size:9px}}
 
 .phone-open-button{margin-top:8px;padding:8px 12px;border:1px solid #756be0;border-radius:10px;background:#5147a8;color:#fff;font-size:12px}
+
+
+/* Medical Books Library */
+.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+.medical-library{flex:1;min-height:0;overflow:auto;padding:18px max(16px,calc((100% - 980px)/2)) 26px}
+.medical-library-head{display:flex;align-items:center;justify-content:space-between;gap:14px;margin-bottom:16px}
+.medical-library-head h2{font-size:clamp(19px,3vw,25px);margin:2px 0}
+.medical-library-head .eyebrow{margin:0}
+.medical-library-head p{margin:4px 0;font-size:12px}
+.medical-library-tools{display:grid;grid-template-columns:minmax(0,1fr) minmax(170px,230px);gap:9px}
+.medical-library-tools input,.medical-library-tools select{width:100%;min-width:0;border:1px solid var(--line);border-radius:12px;background:#111a30;color:var(--text);padding:12px;font:inherit}
+.medical-book-count{font-size:11px;color:var(--muted);margin:12px 2px}
+.medical-book-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.medical-book-card{min-width:0;border:1px solid #344463;border-radius:15px;padding:14px;background:linear-gradient(145deg,#192642,#141c32);display:flex;flex-direction:column;gap:8px}
+.medical-book-card h3{font-size:14px;line-height:1.35;margin:0}
+.medical-book-meta{font-size:10px;color:#aebbd8}
+.medical-book-card p{font-size:11px;line-height:1.5;color:#d3dcf1;margin:0}
+.medical-book-tags{display:flex;flex-wrap:wrap;gap:5px}
+.medical-book-tag{font-size:9px;border:1px solid #435273;border-radius:99px;padding:3px 7px;color:#c9d5f0}
+.medical-book-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:auto;padding-top:5px}
+.medical-book-actions a,.medical-book-actions button{font-size:10px;text-decoration:none;border:1px solid #5e65a5;border-radius:9px;padding:8px 10px;background:#292b55;color:white}
+.medical-book-actions button{background:#202d4a;border-color:#405477}
+.medical-library-disclaimer{font-size:10px;color:#aab5d1;border-top:1px solid var(--line);padding-top:12px;margin-top:16px;line-height:1.5}
+@media(max-width:620px){.medical-library{padding:13px}.medical-library-head{align-items:flex-start}.medical-library-head .secondary{white-space:nowrap;padding:8px}.medical-library-tools{grid-template-columns:1fr}.medical-book-grid{grid-template-columns:1fr}}
