@@ -1,0 +1,83 @@
+{
+  "version": 1,
+  "updatedAt": "2026-12-08",
+  "items": [
+    {
+      "id": "openstax-anatomy-physiology",
+      "title": "Anatomy & Physiology 2e",
+      "publisher": "OpenStax · Rice University",
+      "subject": "Anatomy",
+      "level": "Foundation / Nursing / Allied Health",
+      "edition": "2nd edition",
+      "license": "Open textbook · publisher terms apply",
+      "url": "https://openstax.org/details/books/anatomy-and-physiology-2e",
+      "description": "मानव शरीर की संरचना, अंग-तंत्र, शरीर-क्रिया और स्वास्थ्य विज्ञान की बुनियादी पढ़ाई।"
+    },
+    {
+      "id": "openstax-pharmacology-nurses",
+      "title": "Pharmacology for Nurses",
+      "publisher": "OpenStax · Rice University",
+      "subject": "Pharmacology",
+      "level": "Introductory Nursing",
+      "edition": "OpenStax textbook",
+      "license": "Open textbook · check publisher licence",
+      "url": "https://openstax.org/details/books/pharmacology",
+      "description": "दवाओं के वर्ग, सामान्य कार्य-विधि और nursing education में medication-safety की अवधारणाएँ। व्यक्तिगत दवा या dose तय करने के लिए नहीं।"
+    },
+    {
+      "id": "openrn-nursing-pharmacology",
+      "title": "Nursing Pharmacology, 2nd edition",
+      "publisher": "Open RN · NCBI Bookshelf",
+      "subject": "Pharmacology",
+      "level": "Prelicensure Nursing",
+      "edition": "2nd edition · 2023",
+      "license": "CC BY 4.0",
+      "url": "https://www.ncbi.nlm.nih.gov/books/NBK595000/",
+      "description": "Nursing students के लिए pharmacology का open educational textbook; chapter-wise पढ़ाई और revision के लिए।"
+    },
+    {
+      "id": "openrn-collection",
+      "title": "Open RN OER Textbooks",
+      "publisher": "Open RN · NCBI Bookshelf",
+      "subject": "Nursing",
+      "level": "Nursing students",
+      "edition": "Collection · editions vary",
+      "license": "Each book has its own licence",
+      "url": "https://www.ncbi.nlm.nih.gov/books/NBK590025/",
+      "description": "Nursing Fundamentals, Nursing Skills, Mental Health, Health Promotion और अन्य open nursing textbooks की सूची।"
+    },
+    {
+      "id": "medical-terminology",
+      "title": "Medical Terminology",
+      "publisher": "NCBI Bookshelf",
+      "subject": "Medical Terminology",
+      "level": "Beginner / Health Sciences",
+      "edition": "Open educational text",
+      "license": "Source credits include CC BY 4.0 materials; check book page",
+      "url": "https://www.ncbi.nlm.nih.gov/books/NBK607452/",
+      "description": "Medical शब्दों, prefixes, suffixes और शरीर-संबंधी terminology को समझने के लिए।"
+    },
+    {
+      "id": "ncbi-bookshelf",
+      "title": "NCBI Bookshelf — Biomedical & Health Collection",
+      "publisher": "National Library of Medicine · NCBI",
+      "subject": "Reference",
+      "level": "All learning levels",
+      "edition": "Continuously maintained collection",
+      "license": "Rights vary by item; check each record",
+      "url": "https://www.ncbi.nlm.nih.gov/books/",
+      "description": "Biomedical, life-science और healthcare की किताबें, reference works और reports. हर item की copyright स्थिति अलग हो सकती है।"
+    },
+    {
+      "id": "openstax-nursing",
+      "title": "OpenStax Nursing Collection",
+      "publisher": "OpenStax · Rice University",
+      "subject": "Nursing",
+      "level": "Nursing students & educators",
+      "edition": "Multiple textbooks",
+      "license": "Openly licensed; see individual title terms",
+      "url": "https://www2.openstax.org/nursing-2026",
+      "description": "Clinical nursing skills, fundamentals, maternal-newborn nursing, medical-surgical nursing, pharmacology और अन्य विषयों की मुफ्त online textbooks।"
+    }
+  ]
+}
