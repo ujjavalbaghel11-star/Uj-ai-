@@ -84,7 +84,16 @@ function messageElement(message) {
   wrapper.className = `message ${message.role}`;
   const role = document.createElement('div');
   role.className = 'message-role';
-  role.textContent = message.role === 'user' ? 'आप' : 'UJ AI';
+  if (message.role === 'assistant') {
+    const avatar = document.createElement('img');
+    avatar.className = 'message-avatar';
+    avatar.src = '/images/uj-avatar.jpg';
+    avatar.alt = '';
+    role.append(avatar);
+  }
+  const roleLabel = document.createElement('span');
+  roleLabel.textContent = message.role === 'user' ? 'आप' : 'UJ AI';
+  role.append(roleLabel);
   const body = document.createElement('div');
   body.textContent = message.content;
   wrapper.append(role, body);
@@ -98,7 +107,7 @@ function renderMessages(messages) {
     const welcome = document.createElement('section');
     welcome.id = 'welcome';
     welcome.className = 'welcome-panel';
-    welcome.innerHTML = '<div class="welcome-orb">UJ</div><p class="eyebrow">NAMASTE</p><h1>आज क्या सीखें या बनाएं?</h1><p class="muted">Hindi या Hinglish में पूछें। आपकी chat history account के साथ sync होती है।</p><div class="suggestion-grid"><button class="suggestion" data-prompt="Mujhe aaj ke din ka simple plan banane mein help karo.">आज का plan बनाओ</button><button class="suggestion" data-prompt="Nursing study ke liye vital signs ko simple Hindi mein samjhao.">Nursing topic समझाओ</button><button class="suggestion" data-prompt="Mujhe JavaScript ka ek beginner-friendly example samjhao.">Coding शुरू करें</button><button class="suggestion" data-prompt="Cybersecurity ke basic defensive principles Hindi mein samjhao.">Cybersecurity सीखें</button></div>';
+    welcome.innerHTML = '<img class="uj-avatar" src="/images/uj-avatar.jpg" alt="UJ AI avatar"><p class="eyebrow">NAMASTE</p><h1>आज क्या सीखें या बनाएं?</h1><p class="muted">Hindi या Hinglish में पूछें। आपकी chat history account के साथ sync होती है।</p><div class="suggestion-grid"><button class="suggestion" data-prompt="Mujhe aaj ke din ka simple plan banane mein help karo.">आज का plan बनाओ</button><button class="suggestion" data-prompt="Nursing study ke liye vital signs ko simple Hindi mein samjhao.">Nursing topic समझाओ</button><button class="suggestion" data-prompt="Mujhe JavaScript ka ek beginner-friendly example samjhao.">Coding शुरू करें</button><button class="suggestion" data-prompt="Cybersecurity ke basic defensive principles Hindi mein samjhao.">Cybersecurity सीखें</button></div>';
     area.append(welcome);
   } else {
     for (const item of messages) area.append(messageElement(item));
@@ -523,6 +532,7 @@ function speak(value) {
       if (settled) return;
       settled = true;
       if (pendingSpeechResolve === finish) pendingSpeechResolve = null;
+      $('.uj-avatar')?.classList.remove('speaking');
       resolve();
     };
     pendingSpeechResolve = finish;
@@ -534,6 +544,7 @@ function speak(value) {
     if (voice) utterance.voice = voice;
     utterance.onend = () => { if (token === speechQueueToken) finish(); };
     utterance.onerror = () => { if (token === speechQueueToken) finish(); };
+    $('.uj-avatar')?.classList.add('speaking');
     try { speechSynthesis.speak(utterance); } catch { finish(); }
   });
 }
