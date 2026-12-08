@@ -39,9 +39,3 @@
 .medical-library-disclaimer{font-size:10px;color:#aab5d1;border-top:1px solid var(--line);padding-top:12px;margin-top:16px;line-height:1.5}
 @media(max-width:620px){.medical-library{padding:13px}.medical-library-head{align-items:flex-start}.medical-library-head .secondary{white-space:nowrap;padding:8px}.medical-library-tools{grid-template-columns:1fr}.medical-book-grid{grid-template-columns:1fr}}
 
-
-/* AI Tools Discovery Hub */
-.ai-tools-panel{flex:1;min-height:0;overflow:auto;padding:18px max(16px,calc((100% - 980px)/2)) 26px}
-.ai-tools-filters{display:grid;grid-template-columns:minmax(0,1fr) minmax(170px,230px);gap:9px}
-.ai-tools-filters input,.ai-tools-filters select{width:100%;min-width:0;border:1px solid var(--line);border-radius:12px;background:#111a30;color:var(--text);padding:12px;font:inherit}
-@media(max-width:600px){.ai-tools-filters{grid-template-columns:1fr}}
