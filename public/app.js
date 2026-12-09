@@ -763,6 +763,12 @@ function restoreSavedTheme() {
     const preset = localStorage.getItem(UJ_THEME_KEY);
     if (preset && UJ_THEME_PRESETS[preset]) { applyThemePreset(preset, false); return; }
   } catch {}
+  if (window.UJ_AI_BACKGROUND) {
+    const shell = $('#appShell');
+    shell.style.backgroundImage = 'linear-gradient(rgba(5,10,24,.82),rgba(5,10,24,.90)),url("' + window.UJ_AI_BACKGROUND + '")';
+    shell.style.backgroundSize = 'cover';
+    shell.style.backgroundPosition = 'center';
+  }
 }
 $('[data-theme-preset]').forEach(button => button.addEventListener('click', () => applyThemePreset(button.dataset.themePreset)));
 $('#generateTheme').addEventListener('click', () => {
