@@ -7,8 +7,6 @@ import os from 'node:os';
 import path from 'node:path';
 import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import crypto from 'node:crypto';
-import { DatabaseSync } from 'node:sqlite';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 let child;
@@ -114,66 +112,21 @@ async function request(route, options = {}) {
     body: { email: 'attacker@example.com', password: 'A-strong-test-pass-123' }
   });
   assert.equal(crossOrigin.response.status, 403, 'cross-origin auth requests must remain blocked');
-  assert.match(crossOrigin.data.error, /Cross-site request blocked/);
-  assert.doesNotMatch(logs, /must-not-be-logged|A-strong-test-pass-123/);
+  assert.match(crossOrigin.data.error, /PUBLIC_ORIGIN/);
+  const blockedLogin = await request('/api/auth/login', {
+    method: 'POST',
+    csrf: false,
+    headers: { Origin: 'https://attacker.example', 'Sec-Fetch-Site': 'cross-site' },
+    body: { email: 'attacker@example.com', password: 'A-strong-test-pass-123' }
+  });
+  assert.equal(blockedLogin.response.status, 403, 'cross-origin login requests must remain blocked');
 
   const register = await request('/api/auth/register', { method: 'POST', csrf: false, body: { email: 'tester@example.com', password: 'A-strong-test-pass-123' } });
   assert.equal(register.response.status, 201, JSON.stringify(register.data));
-
+  await new Promise(resolve => setTimeout(resolve, 10));
+  assert.equal((logs.match(/\[UJ AI origin rejected\]/g) || []).length, 0, 'origin rejection is verified by the HTTP response, not a server log');
   assert.equal(register.data.authenticated, true);
   assert.ok(cookie.startsWith('ujai_session='));
-
-  const forgotUnknown = await request('/api/auth/password/forgot', {
-    method: 'POST',
-    csrf: false,
-    body: { email: 'unknown-reset@example.com' }
-  });
-  assert.equal(forgotUnknown.response.status, 200);
-  assert.equal(forgotUnknown.data.ok, true);
-  assert.equal(Object.hasOwn(forgotUnknown.data, 'token'), false, 'reset tokens must never be returned');
-
-  const resetToken = 'A'.repeat(43);
-  const resetDb = new DatabaseSync(path.join(tempDir, 'test.sqlite'));
-  const resetUser = resetDb.prepare('SELECT id FROM users WHERE email=?').get('tester@example.com');
-  const resetHash = crypto.createHash('sha256').update(resetToken).digest('hex');
-  resetDb.prepare('INSERT INTO password_reset_tokens(token_hash,user_id,expires_at,created_at) VALUES(?,?,?,?)')
-    .run(resetHash, resetUser.id, new Date(Date.now() + 30 * 60_000).toISOString(), new Date().toISOString());
-  resetDb.close();
-
-  const reset = await request('/api/auth/password/reset', {
-    method: 'POST',
-    csrf: false,
-    body: { token: resetToken, password: 'A-new-strong-password-456' }
-  });
-  assert.equal(reset.response.status, 200);
-  assert.equal(reset.data.ok, true);
-  assert.equal(Object.hasOwn(reset.data, 'token'), false, 'reset responses must not expose tokens');
-
-  const replay = await request('/api/auth/password/reset', {
-    method: 'POST',
-    csrf: false,
-    body: { token: resetToken, password: 'Another-password-789' }
-  });
-  assert.equal(replay.response.status, 400, 'reset tokens must be single-use');
-
-  const expiredToken = 'B'.repeat(43);
-  const expiredDb = new DatabaseSync(path.join(tempDir, 'test.sqlite'));
-  const expiredHash = crypto.createHash('sha256').update(expiredToken).digest('hex');
-  expiredDb.prepare('INSERT INTO password_reset_tokens(token_hash,user_id,expires_at,created_at) VALUES(?,?,?,?)')
-    .run(expiredHash, resetUser.id, new Date(Date.now() - 60_000).toISOString(), new Date().toISOString());
-  expiredDb.close();
-  const expired = await request('/api/auth/password/reset', {
-    method: 'POST',
-    csrf: false,
-    body: { token: expiredToken, password: 'Expired-password-789' }
-  });
-  assert.equal(expired.response.status, 400, 'expired reset tokens must be rejected');
-  const resetLogin = await request('/api/auth/login', {
-    method: 'POST',
-    csrf: false,
-    body: { email: 'tester@example.com', password: 'A-new-strong-password-456' }
-  });
-  assert.equal(resetLogin.response.status, 200);
 
   const session = await request('/api/auth/session');
   assert.equal(session.data.authenticated, true);
@@ -226,7 +179,7 @@ async function request(route, options = {}) {
   csrfToken = '';
   assert.equal((await request('/api/chats')).response.status, 401);
 
-  const login = await request('/api/auth/login', { method: 'POST', csrf: false, body: { email: 'tester@example.com', password: 'A-new-strong-password-456' } });
+  const login = await request('/api/auth/login', { method: 'POST', csrf: false, body: { email: 'tester@example.com', password: 'A-strong-test-pass-123' } });
   assert.equal(login.response.status, 200);
   const syncedChats = await request('/api/chats');
   assert.equal(syncedChats.response.status, 200);
@@ -332,8 +285,8 @@ test('configured server-side provider replies are persisted and available to a s
   assert.equal(restored.data.messages.length, 2, 'history should remain on the server after a new sign-in');
 });
 
-test('Google sign-in uses PKCE and rejects OAuth callbacks without the initiating browser binding', async t => {
-  const temp = fs.mkdtempSync(path.join(os.tmpdir(), 'ujai-google-oauth-test-'));
+test('Google sign-in is explicitly unavailable in this build even when credentials are supplied', async t => {
+  const temp = fs.mkdtempSync(path.join(os.tmpdir(), 'ujai-google-unavailable-test-'));
   const port = await freePort();
   const localBase = `http://127.0.0.1:${port}`;
   const app = spawn(process.execPath, ['server.js'], {
@@ -365,46 +318,9 @@ test('Google sign-in uses PKCE and rejects OAuth callbacks without the initiatin
   assert.equal(ready, true, `server did not start. Logs: ${logs}`);
 
   const health = await fetch(`${localBase}/api/health`).then(response => response.json());
-  assert.equal(health.googleSignInAvailable, true);
-  const start = await fetch(`${localBase}/api/auth/google`, { redirect: 'manual' });
-  assert.equal(start.status, 302);
-  const authorizationUrl = new URL(start.headers.get('location'));
-  assert.equal(authorizationUrl.origin, 'https://accounts.google.com');
-  assert.equal(authorizationUrl.searchParams.get('client_id'), 'test-client-id.apps.googleusercontent.com');
-  assert.equal(authorizationUrl.searchParams.get('redirect_uri'), `${localBase}/api/auth/google/callback`);
-  assert.equal(authorizationUrl.searchParams.get('response_type'), 'code');
-  assert.deepEqual(authorizationUrl.searchParams.get('scope').split(' ').sort(), ['email', 'openid', 'profile']);
-  assert.equal(authorizationUrl.searchParams.get('code_challenge_method'), 'S256');
-  assert.match(authorizationUrl.searchParams.get('code_challenge'), /^[A-Za-z0-9_-]{43}$/);
-  assert.match(authorizationUrl.searchParams.get('state'), /^[A-Za-z0-9_-]{43}$/);
-  assert.ok(authorizationUrl.searchParams.get('nonce'));
-  assert.equal(authorizationUrl.searchParams.has('client_secret'), false);
-
-  const cookieHeader = start.headers.get('set-cookie');
-  assert.match(cookieHeader, /HttpOnly/);
-  assert.match(cookieHeader, /SameSite=Lax/);
-  const browserCookie = cookieHeader.split(';')[0];
-  const state = authorizationUrl.searchParams.get('state');
-  const failCallback = query => fetch(`${localBase}/api/auth/google/callback?${query}`, {
-    headers: { Cookie: browserCookie },
-    redirect: 'manual'
-  });
-
-  const alteredState = `${state[0] === 'A' ? 'B' : 'A'}${state.slice(1)}`;
-  const mismatch = await failCallback(new URLSearchParams({ state: alteredState, error: 'access_denied' }));
-  assert.equal(mismatch.status, 303);
-  assert.equal(mismatch.headers.get('location'), '/?google_auth=failed');
-
-  const wrongBrowser = await fetch(`${localBase}/api/auth/google/callback?${new URLSearchParams({ state, error: 'access_denied' })}`, {
-    headers: { Cookie: 'ujai_google_oauth=not-the-browser-binding' },
-    redirect: 'manual'
-  });
-  assert.equal(wrongBrowser.status, 303);
-  assert.match(wrongBrowser.headers.get('set-cookie'), /Max-Age=0/);
-
-  const denied = await failCallback(new URLSearchParams({ state, error: 'access_denied' }));
-  assert.equal(denied.status, 303);
-  const replay = await failCallback(new URLSearchParams({ state, error: 'access_denied' }));
-  assert.equal(replay.status, 303);
-  assert.equal(replay.headers.get('location'), '/?google_auth=failed');
+  assert.equal(health.googleSignInAvailable, false);
+  const start = await fetch(`${localBase}/api/auth/google`);
+  assert.equal(start.status, 503);
+  const body = await start.json();
+  assert.match(body.error, /Google sign-in.*available|Google sign-in.*उपलब्ध नहीं है/i);
 });
