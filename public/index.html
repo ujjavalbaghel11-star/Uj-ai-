@@ -105,6 +105,24 @@
         <p class="phone-control-note">Voice command: “UJ AI, YouTube kholo” या “Wi‑Fi settings kholo”. कॉल और SMS भेजने से पहले फोन पर खुद पुष्टि करें।</p>
       </section>
 
+      <section class="tool-studio" id="toolStudio" aria-label="UJ AI local tools">
+        <div class="tool-studio-head">
+          <div><strong>🧰 UJ AI Tool Studio</strong><small>Free local utilities — बिना paid API के</small></div>
+          <span class="phone-badge">BETA</span>
+        </div>
+        <label for="localToolSelect">Tool चुनें</label>
+        <select id="localToolSelect">
+          <option value="text.stats">Text Analyzer</option>
+          <option value="text.uppercase">UPPERCASE</option>
+          <option value="text.lowercase">lowercase</option>
+          <option value="json.format">JSON Formatter</option>
+        </select>
+        <label for="localToolInput">अपना text या JSON डालें</label>
+        <textarea id="localToolInput" rows="3" maxlength="12000" placeholder="यहाँ text paste करें…"></textarea>
+        <div class="tool-studio-actions"><button class="secondary" id="runLocalTool" type="button">Run tool</button><span id="localToolStatus" role="status" aria-live="polite"></span></div>
+        <pre id="localToolOutput" hidden></pre>
+      </section>
+
       <main id="chatMessages" class="messages" aria-live="polite">
         <section id="welcome" class="welcome-panel">
           <div class="welcome-orb">UJ</div>

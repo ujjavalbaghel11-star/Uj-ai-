@@ -100,6 +100,7 @@ async function request(route, options = {}) {
 
   const unauth = await request('/api/chats');
   assert.equal(unauth.response.status, 401);
+  assert.equal((await request('/api/tools/capabilities')).response.status, 401, 'local tools must require a session');
 
   const crossOrigin = await request('/api/auth/register', {
     method: 'POST',
@@ -190,6 +191,22 @@ async function request(route, options = {}) {
   assert.equal(session.data.authenticated, true);
   assert.equal(session.data.user.email, 'tester@example.com');
   assert.ok(csrfToken.length > 10);
+  const capabilities = await request('/api/tools/capabilities');
+  assert.equal(capabilities.response.status, 200);
+  assert.deepEqual(capabilities.data.capabilities.map(item => item.id), ['text.stats', 'text.uppercase', 'text.lowercase', 'json.format']);
+  const toolNoCsrf = await request('/api/tools/run', { method: 'POST', csrf: false, body: { tool: 'text.stats', input: 'hello world' } });
+  assert.equal(toolNoCsrf.response.status, 403, 'local tool execution must require CSRF');
+  const textStats = await request('/api/tools/run', { method: 'POST', body: { tool: 'text.stats', input: 'hello world\nUJ AI' } });
+  assert.equal(textStats.response.status, 200);
+  assert.deepEqual(textStats.data.result, { characters: 17, words: 4, lines: 2, paragraphs: 1 });
+  const formattedJson = await request('/api/tools/run', { method: 'POST', body: { tool: 'json.format', input: '{"uj":"ai","ready":true}' } });
+  assert.equal(formattedJson.response.status, 200);
+  assert.equal(formattedJson.data.result, '{\n  "uj": "ai",\n  "ready": true\n}');
+  const invalidJson = await request('/api/tools/run', { method: 'POST', body: { tool: 'json.format', input: '{broken' } });
+  assert.equal(invalidJson.response.status, 400);
+  const unknownTool = await request('/api/tools/run', { method: 'POST', body: { tool: 'execute-code', input: 'console.log(1)' } });
+  assert.equal(unknownTool.response.status, 404, 'arbitrary code execution must not be available');
+
 
   const pinInitial = await request('/api/auth/pin/status');
   assert.equal(pinInitial.response.status, 200);

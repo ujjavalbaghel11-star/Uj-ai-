@@ -157,6 +157,7 @@ async function enterApp(user) {
     }
   }
   showApp(user);
+  loadLocalTools().catch(() => {});
   const health = await api('/api/health');
   $('#connectionStatus').textContent = health.aiReady ? 'Secure server connected' : 'AI server key setup pending';
   $('#googleLogin').hidden = !health.googleSignInAvailable;
@@ -653,6 +654,44 @@ document.addEventListener('visibilitychange', () => {
   if (document.hidden && voiceConversationActive) stopListening();
 });
 updateVoiceControls();
+
+async function loadLocalTools() {
+  const data = await api('/api/tools/capabilities');
+  const select = $('#localToolSelect');
+  const previous = select.value;
+  select.replaceChildren();
+  for (const item of data.capabilities || []) {
+    const option = document.createElement('option');
+    option.value = item.id;
+    option.textContent = item.name;
+    select.append(option);
+  }
+  if ([...select.options].some(option => option.value === previous)) select.value = previous;
+  $('#localToolStatus').textContent = `${data.capabilities?.length || 0} local tools ready`;
+}
+$('#runLocalTool').addEventListener('click', async () => {
+  const button = $('#runLocalTool');
+  const status = $('#localToolStatus');
+  const output = $('#localToolOutput');
+  button.disabled = true;
+  status.textContent = 'Running…';
+  output.hidden = true;
+  try {
+    const result = await api('/api/tools/run', {
+      method: 'POST',
+      body: { tool: $('#localToolSelect').value, input: $('#localToolInput').value }
+    });
+    output.textContent = typeof result.result === 'string' ? result.result : JSON.stringify(result.result, null, 2);
+    output.hidden = false;
+    status.textContent = 'Completed locally — no paid AI API used.';
+  } catch (error) {
+    output.textContent = error.message;
+    output.hidden = false;
+    status.textContent = 'Tool could not run.';
+  } finally {
+    button.disabled = false;
+  }
+});
 
 $('#openSidebar').addEventListener('click', () => { $('#sidebar').classList.add('open'); $('#sidebarScrim').hidden = false; });
 $('#closeSidebar').addEventListener('click', () => { $('#sidebar').classList.remove('open'); $('#sidebarScrim').hidden = true; });
