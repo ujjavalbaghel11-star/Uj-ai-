@@ -1,5 +1,7 @@
 const $ = (selector, root = document) => root.querySelector(selector);
-const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];
+const $ = (selector, root = document) => [...root.querySelectorAll(selector)];
+const API_BASE = String(window.UJ_API_BASE || '').replace(/\/+$/, '');
+const apiUrl = path => API_BASE ? `${API_BASE}${path}` : path;
 let csrfToken = '';
 let authMode = 'login';
 let currentChatId = null;
@@ -25,8 +27,8 @@ async function api(path, options = {}) {
   if (options.body !== undefined) headers['Content-Type'] = 'application/json';
   if (!['GET', 'HEAD'].includes(method) && csrfToken) headers['X-CSRF-Token'] = csrfToken;
   const send = async () => {
-    const response = await fetch(path, {
-      method, headers, credentials: 'same-origin',
+    const response = await fetch(apiUrl(path), {
+      method, headers, credentials: API_BASE ? 'include' : 'same-origin',
       body: options.body === undefined ? undefined : JSON.stringify(options.body)
     });
     const data = await response.json().catch(() => ({}));
@@ -34,7 +36,7 @@ async function api(path, options = {}) {
   };
   let { response, data } = await send();
   if (response.status === 403 && data.error === 'Security token expired. Refresh and try again.' && !['GET', 'HEAD'].includes(method)) {
-    const sessionResponse = await fetch('/api/auth/session', { credentials: 'same-origin', cache: 'no-store' });
+    const sessionResponse = await fetch(apiUrl('/api/auth/session'), { credentials: API_BASE ? 'include' : 'same-origin', cache: 'no-store' });
     const session = await sessionResponse.json().catch(() => ({}));
     if (!sessionResponse.ok || !session.authenticated || typeof session.csrfToken !== 'string') {
       csrfToken = '';
