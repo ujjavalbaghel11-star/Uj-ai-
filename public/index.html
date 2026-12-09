@@ -26,11 +26,11 @@
       </div>
       <form id="authForm" autocomplete="on">
         <label for="email">Email</label>
-        <input id="email" name="email" type="email" autocomplete="username" required maxlength="254" value="ujjavalbaghel11@gmail.com" placeholder="you@example.com">
+        <input id="email" name="email" type="email" autocomplete="username" required maxlength="254" placeholder="you@example.com">
         <label for="password">Password</label>
         <input id="password" name="password" type="password" autocomplete="current-password" required minlength="10" maxlength="128" placeholder="कम से कम 10 characters">
         <p id="passwordHint" class="field-hint">अपना account password डालें।</p>
-        <button id="forgotPassword" class="text-button forgot-password" type="button">Forgot password?</button>
+        <button id="forgotPassword" class="text-button forgot-password" type="button" hidden>Forgot password?</button>
         <button class="primary full" id="authSubmit" type="submit">Sign in</button>
       </form>
       <form id="forgotForm" autocomplete="on" hidden>
