@@ -442,37 +442,60 @@ function chooseSpeechVoice(lang) {
   const feminine = matching.find(voice => /female|woman|samantha|ava|susan|zira|lekha|kalpana|aditi|priya|neerja/i.test(voice.name));
   return feminine || matching[0] || voices.find(voice => voice.lang.toLowerCase().startsWith('en-in')) || null;
 }
-function speak(value) {
-  if (!voiceOutput || !('speechSynthesis' in window) || !('SpeechSynthesisUtterance' in window)) return Promise.resolve();
+function nativeSpeechPlugin() {
+  return window.Capacitor?.isNativePlatform?.() ? window.Capacitor?.Plugins?.UJTextToSpeech : null;
+}
+function hasSpeechOutput() {
+  return Boolean(nativeSpeechPlugin()?.speak || (('speechSynthesis' in window) && ('SpeechSynthesisUtterance' in window)));
+}
+async function speak(value) {
+  if (!voiceOutput) return;
   stopVoiceOutput();
   const token = ++speechQueueToken;
-  return new Promise(resolve => {
-    let settled = false;
-    const finish = () => {
-      if (settled) return;
-      settled = true;
-      if (pendingSpeechResolve === finish) pendingSpeechResolve = null;
+  const text = String(value).slice(0, 12000);
+  const nativeTts = nativeSpeechPlugin();
+  document.querySelectorAll('.uj-avatar').forEach(avatar => avatar.classList.add('speaking'));
+  try {
+    if (nativeTts?.speak) {
+      await nativeTts.speak({ text, lang: detectSpeechLanguage(text), rate: 1, pitch: 1 });
+      return;
+    }
+    if (!('speechSynthesis' in window) || !('SpeechSynthesisUtterance' in window)) {
+      throw new Error('इस browser में voice output उपलब्ध नहीं है। Chrome या UJ AI Android app इस्तेमाल करें।');
+    }
+    await new Promise((resolve, reject) => {
+      let settled = false;
+      const finish = error => {
+        if (settled) return;
+        settled = true;
+        if (pendingSpeechResolve === finish) pendingSpeechResolve = null;
+        error ? reject(error) : resolve();
+      };
+      pendingSpeechResolve = finish;
+      const utterance = new SpeechSynthesisUtterance(text);
+      utterance.lang = detectSpeechLanguage(text);
+      utterance.rate = 1;
+      utterance.pitch = 1;
+      const voice = chooseSpeechVoice(utterance.lang);
+      if (voice) utterance.voice = voice;
+      utterance.onend = () => { if (token === speechQueueToken) finish(); };
+      utterance.onerror = event => { if (token === speechQueueToken) finish(new Error(event.error || 'Browser voice output failed.')); };
+      try { speechSynthesis.speak(utterance); } catch (error) { finish(error); }
+    });
+  } finally {
+    if (token === speechQueueToken) {
+      pendingSpeechResolve = null;
       document.querySelectorAll('.uj-avatar').forEach(avatar => avatar.classList.remove('speaking'));
-      resolve();
-    };
-    pendingSpeechResolve = finish;
-    const utterance = new SpeechSynthesisUtterance(String(value).slice(0, 12000));
-    utterance.lang = detectSpeechLanguage(value);
-    utterance.rate = 1;
-    utterance.pitch = 1;
-    const voice = chooseSpeechVoice(utterance.lang);
-    if (voice) utterance.voice = voice;
-    utterance.onend = () => { if (token === speechQueueToken) finish(); };
-    utterance.onerror = () => { if (token === speechQueueToken) finish(); };
-    document.querySelectorAll('.uj-avatar').forEach(avatar => avatar.classList.add('speaking'));
-    try { speechSynthesis.speak(utterance); } catch { finish(); }
-  });
+    }
+  }
 }
 function stopVoiceOutput() {
   speechQueueToken++;
   const finish = pendingSpeechResolve;
   pendingSpeechResolve = null;
   if ('speechSynthesis' in window) speechSynthesis.cancel();
+  const nativeTts = nativeSpeechPlugin();
+  if (nativeTts?.stop) nativeTts.stop().catch(() => {});
   if (finish) finish();
 }
 function updateVoiceControls() {
@@ -640,7 +663,7 @@ $('#stopSpeaking').addEventListener('click', () => {
 $('#voiceConversation').addEventListener('click', () => {
   if (voiceConversationActive) { stopListening(); return; }
   if (!SpeechRecognition && !(NativeSpeechRecognition && window.Capacitor?.isNativePlatform?.())) { setStatus('इस device में voice conversation supported नहीं है। Keyboard से लिख सकते हैं।', 'error'); return; }
-  if (!('speechSynthesis' in window)) { setStatus('इस browser में AI voice output उपलब्ध नहीं है।', 'error'); return; }
+  if (!hasSpeechOutput()) { setStatus('इस device में voice output उपलब्ध नहीं है। Chrome या UJ AI Android app इस्तेमाल करें।', 'error'); return; }
   if (voiceRestartTimer) { clearTimeout(voiceRestartTimer); voiceRestartTimer = null; }
   voiceOutput = true;
   voiceRetryDelay = 500;
