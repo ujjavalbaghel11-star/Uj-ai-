@@ -1,6 +1,16 @@
 name: Tool Studio Checks
 
 on:
+  push:
+    branches: [feature/self-building-intelligence-foundation]
+    paths:
+      - 'server.js'
+      - 'tools/**'
+      - 'tests/**'
+      - 'public/**'
+      - 'package.json'
+      - 'package-lock.json'
+      - '.github/workflows/tool-studio-check.yml'
   pull_request:
     branches: [main]
     paths:
