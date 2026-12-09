@@ -438,10 +438,9 @@ function chooseSpeechVoice(lang) {
   if (!('speechSynthesis' in window)) return null;
   const voices = speechSynthesis.getVoices();
   const base = lang.toLowerCase().split('-')[0];
-  return voices.find(voice => voice.lang.toLowerCase() === lang.toLowerCase())
-    || voices.find(voice => voice.lang.toLowerCase().startsWith(`${base}-`))
-    || voices.find(voice => voice.lang.toLowerCase().startsWith('en-in'))
-    || null;
+  const matching = voices.filter(voice => voice.lang.toLowerCase() === lang.toLowerCase() || voice.lang.toLowerCase().startsWith(`${base}-`));
+  const feminine = matching.find(voice => /female|woman|samantha|ava|susan|zira|lekha|kalpana|aditi|priya|neerja/i.test(voice.name));
+  return feminine || matching[0] || voices.find(voice => voice.lang.toLowerCase().startsWith('en-in')) || null;
 }
 function speak(value) {
   if (!voiceOutput || !('speechSynthesis' in window) || !('SpeechSynthesisUtterance' in window)) return Promise.resolve();
