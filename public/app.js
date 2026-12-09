@@ -1,5 +1,5 @@
 const $ = (selector, root = document) => root.querySelector(selector);
-const $ = (selector, root = document) => [...root.querySelectorAll(selector)];
+const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];
 const API_BASE = String(window.UJ_API_BASE || '').replace(/\/+$/, '');
 const apiUrl = path => API_BASE ? `${API_BASE}${path}` : path;
 let csrfToken = '';
