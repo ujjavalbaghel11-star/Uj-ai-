@@ -29,7 +29,16 @@ const NODE_ENV = process.env.NODE_ENV || 'development';
 const SESSION_DAYS = 7;
 const MAX_BODY = 64 * 1024;
 const COOKIE_NAME = 'ujai_session';
-const NATIVE_ALLOWED_ORIGINS = new Set((process.env.NATIVE_ALLOWED_ORIGINS || 'https://localhost,capacitor://localhost').split(',').map(value => { try { return new URL(value.trim()).origin; } catch { return ''; } }).filter(Boolean));
+function normalizeOrigin(origin) {
+  if (!origin) return '';
+  const value = String(origin).trim();
+  if (value === 'capacitor://localhost') return value;
+  try {
+    const parsed = new URL(value);
+    return parsed.origin === 'null' ? '' : parsed.origin;
+  } catch { return ''; }
+}
+const NATIVE_ALLOWED_ORIGINS = new Set((process.env.NATIVE_ALLOWED_ORIGINS || 'https://localhost,capacitor://localhost').split(',').map(normalizeOrigin).filter(Boolean));
 const MODES = new Set(['personal', 'nursing', 'coding', 'cybersecurity', 'folax', 'jarvis']);
 const LANGUAGE_POLICY = `
 LANGUAGE MATCHING IS MANDATORY:
@@ -200,7 +209,7 @@ function parseCookies(header = '') {
 }
 function isNativeOrigin(origin) {
   if (!origin) return false;
-  try { return NATIVE_ALLOWED_ORIGINS.has(new URL(origin).origin); } catch { return false; }
+  return NATIVE_ALLOWED_ORIGINS.has(normalizeOrigin(origin));
 }
 function secureCookie(req) {
   return NODE_ENV === 'production' || req.headers['x-forwarded-proto'] === 'https' || isNativeOrigin(req.headers.origin);
@@ -240,7 +249,8 @@ function originAllowed(req) {
   const origin = req.headers.origin;
   if (!origin) return req.headers['sec-fetch-site'] !== 'cross-site';
   try {
-    const normalized = new URL(origin).origin;
+    const normalized = normalizeOrigin(origin);
+    if (!normalized) return false;
     if (req.headers['sec-fetch-site'] === 'cross-site' && !NATIVE_ALLOWED_ORIGINS.has(normalized)) return false;
     return normalized === expectedOrigin(req) || NATIVE_ALLOWED_ORIGINS.has(normalized);
   } catch { return false; }
@@ -248,7 +258,7 @@ function originAllowed(req) {
 function applyNativeCors(req, res) {
   const origin = req.headers.origin;
   if (!isNativeOrigin(origin)) return;
-  res.setHeader('Access-Control-Allow-Origin', new URL(origin).origin);
+  res.setHeader('Access-Control-Allow-Origin', normalizeOrigin(origin));
   res.setHeader('Access-Control-Allow-Credentials', 'true');
   res.setHeader('Access-Control-Allow-Headers', 'Content-Type, X-CSRF-Token');
   res.setHeader('Access-Control-Allow-Methods', 'GET, POST, DELETE, OPTIONS');
