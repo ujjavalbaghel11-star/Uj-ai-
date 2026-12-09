@@ -82,12 +82,23 @@ function setAuthMode(mode) {
 function messageElement(message) {
   const wrapper = document.createElement('article');
   wrapper.className = `message ${message.role}`;
+  const heading = document.createElement('div');
+  heading.className = 'message-heading';
+  if (message.role === 'assistant') {
+    const avatar = document.createElement('img');
+    avatar.className = 'uj-avatar';
+    avatar.src = window.UJ_AI_AVATAR || '';
+    avatar.alt = 'UJ AI';
+    avatar.loading = 'lazy';
+    heading.append(avatar);
+  }
   const role = document.createElement('div');
   role.className = 'message-role';
   role.textContent = message.role === 'user' ? 'आप' : 'UJ AI';
+  heading.append(role);
   const body = document.createElement('div');
   body.textContent = message.content;
-  wrapper.append(role, body);
+  wrapper.append(heading, body);
   return wrapper;
 }
 function renderMessages(messages) {
@@ -442,6 +453,7 @@ function speak(value) {
       if (settled) return;
       settled = true;
       if (pendingSpeechResolve === finish) pendingSpeechResolve = null;
+      document.querySelectorAll('.uj-avatar').forEach(avatar => avatar.classList.remove('speaking'));
       resolve();
     };
     pendingSpeechResolve = finish;
@@ -453,6 +465,7 @@ function speak(value) {
     if (voice) utterance.voice = voice;
     utterance.onend = () => { if (token === speechQueueToken) finish(); };
     utterance.onerror = () => { if (token === speechQueueToken) finish(); };
+    document.querySelectorAll('.uj-avatar').forEach(avatar => avatar.classList.add('speaking'));
     try { speechSynthesis.speak(utterance); } catch { finish(); }
   });
 }
