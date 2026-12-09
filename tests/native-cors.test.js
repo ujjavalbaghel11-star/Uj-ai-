@@ -129,3 +129,10 @@ test('native app CORS preflight is allowlisted and sessions use cross-site secur
   assert.match(iosCookie, /SameSite=None/);
   assert.match(iosCookie, /Secure/);
 });
+
+
+test('Android WebView accepts backend session cookies for the hosted API origin', () => {
+  const activity = fs.readFileSync(path.join(ROOT, 'android/app/src/main/java/com/ujai/app/MainActivity.java'), 'utf8');
+  assert.match(activity, /CookieManager\.getInstance\(\)/);
+  assert.match(activity, /setAcceptThirdPartyCookies\(getBridge\(\)\.getWebView\(\), true\)/);
+});
