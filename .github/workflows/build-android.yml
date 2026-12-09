@@ -5,6 +5,7 @@ on:
   push:
     branches:
       - main
+      - 'fix/**'
   pull_request:
   workflow_dispatch:
 
@@ -32,9 +33,8 @@ jobs:
       - name: Run project syntax checks
         run: npm run check
 
-      - name: Run automated tests (existing suite has unrelated stale-path failures)
+      - name: Run automated tests
         run: npm test
-        continue-on-error: true
 
       - name: Set up Java
         uses: actions/setup-java@v4
