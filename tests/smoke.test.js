@@ -196,12 +196,12 @@ async function request(route, options = {}) {
   assert.deepEqual(capabilities.data.capabilities.map(item => item.id), ['text.stats', 'text.uppercase', 'text.lowercase', 'json.format']);
   const toolNoCsrf = await request('/api/tools/run', { method: 'POST', csrf: false, body: { tool: 'text.stats', input: 'hello world' } });
   assert.equal(toolNoCsrf.response.status, 403, 'local tool execution must require CSRF');
-  const textStats = await request('/api/tools/run', { method: 'POST', body: { tool: 'text.stats', input: 'hello world\\nUJ AI' } });
+  const textStats = await request('/api/tools/run', { method: 'POST', body: { tool: 'text.stats', input: 'hello world\nUJ AI' } });
   assert.equal(textStats.response.status, 200);
   assert.deepEqual(textStats.data.result, { characters: 17, words: 4, lines: 2, paragraphs: 1 });
   const formattedJson = await request('/api/tools/run', { method: 'POST', body: { tool: 'json.format', input: '{"uj":"ai","ready":true}' } });
   assert.equal(formattedJson.response.status, 200);
-  assert.equal(formattedJson.data.result, '{\\n  "uj": "ai",\\n  "ready": true\\n}');
+  assert.equal(formattedJson.data.result, '{\n  "uj": "ai",\n  "ready": true\n}');
   const invalidJson = await request('/api/tools/run', { method: 'POST', body: { tool: 'json.format', input: '{broken' } });
   assert.equal(invalidJson.response.status, 400);
   const unknownTool = await request('/api/tools/run', { method: 'POST', body: { tool: 'execute-code', input: 'console.log(1)' } });
