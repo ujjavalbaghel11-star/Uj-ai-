@@ -104,6 +104,10 @@ A Dockerfile is included for Northflank's combined-service deployment. Select th
 
 The app uses SQLite at `DB_PATH`; attach persistent storage at `/app/data` before relying on account/chat history across redeployments. Confirm the volume's price and free allowance first. No live Northflank deployment is included or claimed.
 
+## Chat-storage durability health
+
+`/api/health` reports `chatStorage.persistentStorageConfigured`. It defaults to `false` and `status: unverified`. Set `UJ_AI_STORAGE_DURABLE=true` only after a persistent volume is attached at the configured `DB_PATH` and an operator has completed a backup/restore test. This flag records an operator assertion; it does not independently detect the host volume or prove backup integrity. Never treat an unverified SQLite filesystem as durable cloud history.
+
 ## Cloud sync deployment note
 Chat history is stored per account in the backend database. To sync across phones and computers, deploy one shared backend and keep its database on persistent shared storage (or migrate to a managed database). The development SQLite file on an individual device is not a cloud sync service by itself.
 
