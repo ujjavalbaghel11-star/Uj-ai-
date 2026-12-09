@@ -4,6 +4,7 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { DatabaseSync } from 'node:sqlite';
+import { TOOL_CAPABILITIES, runLocalTool } from './tools/capabilities.js';
 
 process.umask(0o077);
 const ROOT = path.dirname(fileURLToPath(import.meta.url));
@@ -728,6 +729,25 @@ async function handle(req, res) {
         json(res, upstream.status === 429 ? 429 : 502, { error: 'UJ voice abhi generate nahi ho payi.' }); return;
       }
       json(res, 200, { audioUrl, duration: Number(result?.data?.duration) || null });
+      return;
+    }
+    if (pathname === '/api/tools/capabilities' && req.method === 'GET') {
+      if (!authRequired(res, session)) return;
+      json(res, 200, { capabilities: TOOL_CAPABILITIES });
+      return;
+    }
+    if (pathname === '/api/tools/run' && req.method === 'POST') {
+      if (!authRequired(res, session) || !csrfRequired(req, res, session)) return;
+      if (!rateRequired(`local-tools:${session.userId}`, 30, 60_000, res)) return;
+      const body = await readJson(req);
+      const tool = String(body.tool || '');
+      const input = String(body.input ?? '');
+      try {
+        const output = runLocalTool(tool, input);
+        json(res, 200, { tool, ...output });
+      } catch (error) {
+        json(res, error.status || 400, { error: error.message || 'Local tool failed.' });
+      }
       return;
     }
     if (pathname === '/api/chat' && req.method === 'POST') {
