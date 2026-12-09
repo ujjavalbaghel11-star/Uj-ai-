@@ -1,0 +1,35 @@
+name: Tool Studio Checks
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'server.js'
+      - 'tools/**'
+      - 'tests/**'
+      - 'public/**'
+      - 'package.json'
+      - 'package-lock.json'
+      - '.github/workflows/tool-studio-check.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Install dependencies
+        run: npm ci
+      - name: Syntax and formatting checks
+        run: npm run check
+      - name: Smoke tests
+        run: npm test
