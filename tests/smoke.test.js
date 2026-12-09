@@ -72,6 +72,9 @@ async function request(route, options = {}) {
   assert.equal(health.data.ok, true);
   assert.equal(health.data.aiReady, false);
   assert.equal(health.data.googleSignInAvailable, false);
+  assert.equal(health.data.chatStorage?.engine, 'sqlite');
+  assert.equal(health.data.chatStorage?.persistentStorageConfigured, false);
+  assert.equal(health.data.chatStorage?.status, 'unverified');
   assert.equal(Object.hasOwn(health.data, 'providers'), false, 'provider identities should not be exposed');
   const unavailableGoogleLogin = await request('/api/auth/google');
   assert.equal(unavailableGoogleLogin.response.status, 503);
