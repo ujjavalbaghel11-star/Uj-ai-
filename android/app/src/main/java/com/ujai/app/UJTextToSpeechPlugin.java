@@ -55,8 +55,8 @@ public class UJTextToSpeechPlugin extends Plugin {
             return;
         }
 
-        engine.setSpeechRate((float) call.getDouble("rate", 1.0));
-        engine.setPitch((float) call.getDouble("pitch", 1.0));
+        engine.setSpeechRate(call.getDouble("rate", 1.0).floatValue());
+        engine.setPitch(call.getDouble("pitch", 1.0).floatValue());
         String id = call.getCallbackId();
         pending.put(id, call);
         Bundle params = new Bundle();
