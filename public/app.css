@@ -29,3 +29,17 @@
 @media(max-width:390px){.phone-control{padding:10px}.phone-action-grid button{font-size:9px}}
 
 .phone-open-button{margin-top:8px;padding:8px 12px;border:1px solid #756be0;border-radius:10px;background:#5147a8;color:#fff;font-size:12px}
+
+
+.tool-studio{margin:7px 22px 5px;padding:12px 14px;border:1px solid #354566;border-radius:16px;background:rgba(20,29,52,.94)}
+.tool-studio-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:9px}
+.tool-studio-head strong{display:block;font-size:12px}
+.tool-studio-head small{display:block;color:var(--muted);font-size:10px;margin-top:2px}
+.tool-studio>label{display:block;color:#d5dcf2;font-size:10px;margin:8px 0 5px}
+.tool-studio select,.tool-studio textarea{display:block;width:100%;box-sizing:border-box;border:1px solid var(--line);border-radius:10px;padding:9px 10px;background:#0c1428;color:var(--text);font:inherit;font-size:11px}
+.tool-studio textarea{resize:vertical;min-height:62px}
+.tool-studio-actions{display:flex;align-items:center;gap:10px;margin-top:8px}
+.tool-studio-actions button{padding:8px 13px;font-size:10px}
+.tool-studio-actions span{font-size:10px;color:var(--muted)}
+#localToolOutput{max-height:180px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;margin:9px 0 0;padding:10px;border:1px solid var(--line);border-radius:10px;background:#0a1122;color:#c8f4e9;font-size:10px}
+@media(max-width:760px){.tool-studio{margin:7px 13px 5px;padding:10px}}
