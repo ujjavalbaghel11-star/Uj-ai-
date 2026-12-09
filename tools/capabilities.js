@@ -13,9 +13,9 @@ export function runLocalTool(id, value) {
   }
   switch (id) {
     case 'text.stats': {
-      const words = value.trim() ? value.trim().split(/\\s+/u).length : 0;
-      const lines = value.length ? value.split(/\\r\\n|\\r|\\n/u).length : 0;
-      const paragraphs = value.trim() ? value.trim().split(/\\n\\s*\\n/u).length : 0;
+      const words = value.trim() ? value.trim().split(/\s+/u).length : 0;
+      const lines = value.length ? value.split(/\r\n|\r|\n/u).length : 0;
+      const paragraphs = value.trim() ? value.trim().split(/\n\s*\n/u).length : 0;
       return { result: { characters: [...value].length, words, lines, paragraphs } };
     }
     case 'text.uppercase':
