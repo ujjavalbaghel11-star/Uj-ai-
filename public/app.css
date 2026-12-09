@@ -31,3 +31,11 @@
 .phone-open-button{margin-top:8px;padding:8px 12px;border:1px solid #756be0;border-radius:10px;background:#5147a8;color:#fff;font-size:12px}
 
 .message-heading{display:flex;align-items:center;gap:9px;margin-bottom:8px}.message-heading .message-role{margin:0}.uj-avatar{width:48px;height:48px;flex:none;object-fit:cover;object-position:center;border-radius:14px;border:1px solid #59648a;box-shadow:0 4px 16px #0005;transition:transform .18s ease,box-shadow .18s ease}.uj-avatar.speaking{animation:uj-avatar-speaking .7s ease-in-out infinite alternate;box-shadow:0 0 0 3px #38d8c455,0 0 20px #38d8c455}@keyframes uj-avatar-speaking{from{transform:scale(1)}to{transform:scale(1.055)}}
+
+
+/* Keep UJ's speaking portrait as a centered focal point above each assistant reply. */
+.message.assistant{align-self:center;width:min(94%,740px);max-width:740px}
+.message.assistant .message-heading{flex-direction:column;justify-content:center;align-items:center;gap:7px;margin-bottom:12px}
+.message.assistant .uj-avatar{width:104px;height:104px;border-radius:50%;object-fit:cover;border:2px solid #8e7bff;box-shadow:0 0 0 5px #8e7bff20,0 8px 28px #0007}
+.message.assistant .message-role{text-align:center;letter-spacing:.3px}
+@media(max-width:760px){.message.assistant{width:100%;max-width:100%}.message.assistant .uj-avatar{width:92px;height:92px}}
