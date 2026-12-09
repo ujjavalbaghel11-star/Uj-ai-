@@ -483,7 +483,7 @@ function stopListening() {
   setStatus('Voice बातचीत बंद है।');
 }
 const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
-const NativeSpeechRecognition = window.Capacitor?.Plugins?.SpeechRecognition;
+const NativeSpeechRecognition = window.Capacitor?.Plugins?.SpeechRecognition || window.Capacitor?.registerPlugin?.('SpeechRecognition');
 
 async function startNativeListening({ autoSend = false } = {}) {
   const plugin = NativeSpeechRecognition;
