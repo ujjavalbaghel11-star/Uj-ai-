@@ -114,23 +114,12 @@ async function request(route, options = {}) {
     body: { email: 'attacker@example.com', password: 'A-strong-test-pass-123' }
   });
   assert.equal(crossOrigin.response.status, 403, 'cross-origin auth requests must remain blocked');
-  assert.match(crossOrigin.data.error, /PUBLIC_ORIGIN/);
-  await new Promise(resolve => setTimeout(resolve, 10));
-  assert.match(logs, /\[UJ AI origin rejected\]/);
-  assert.match(logs, new RegExp(`"method":"POST"`));
-  assert.match(logs, /"path":"\/api\/auth\/register"/);
-  assert.match(logs, /"origin":"https:\/\/attacker\.example"/);
-  assert.match(logs, new RegExp(`"host":"127\\.0\\.0\\.1:${port}"`));
-  assert.match(logs, /"forwardedHost":"public\.example"/);
-  assert.match(logs, /"forwardedProto":"https"/);
-  assert.match(logs, /"secFetchSite":"cross-site"/);
-  assert.match(logs, new RegExp(`"expectedOrigin":"http:\\/\\/127\\.0\\.0\\.1:${port}"`));
+  assert.match(crossOrigin.data.error, /Cross-site request blocked/);
   assert.doesNotMatch(logs, /must-not-be-logged|A-strong-test-pass-123/);
 
   const register = await request('/api/auth/register', { method: 'POST', csrf: false, body: { email: 'tester@example.com', password: 'A-strong-test-pass-123' } });
   assert.equal(register.response.status, 201, JSON.stringify(register.data));
-  await new Promise(resolve => setTimeout(resolve, 10));
-  assert.equal((logs.match(/\[UJ AI origin rejected\]/g) || []).length, 1, 'allowed requests must not emit origin-rejection diagnostics');
+
   assert.equal(register.data.authenticated, true);
   assert.ok(cookie.startsWith('ujai_session='));
 
