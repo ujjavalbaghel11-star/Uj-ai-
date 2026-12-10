@@ -87,6 +87,41 @@
         <button class="mode-button" data-mode="jarvis" type="button">✦ JARVIS</button>
       </div>
 
+      <section class="command-center" aria-label="UJ AI command center">
+        <div class="command-center-top">
+          <div class="command-copy">
+            <p class="eyebrow">SMART ASSISTANT · CONTROL CENTER</p>
+            <h1 id="dashboardGreeting">Namaste, UJ!</h1>
+            <p id="dashboardSubline">आपका personal AI assistant तैयार है। पूछें, सीखें या कोई काम शुरू करें।</p>
+          </div>
+          <div class="system-pulse"><span class="pulse-dot"></span><span id="dashboardSystemStatus">SYSTEM READY</span></div>
+        </div>
+        <div class="assistant-stage">
+          <div class="assistant-visual">
+            <div class="assistant-halo"></div>
+            <img id="dashboardAvatar" class="dashboard-avatar" alt="UJ AI assistant avatar">
+            <div id="jarvisAvatarFallback" class="jarvis-avatar-fallback" hidden><span>J</span><small>JARVIS</small></div>
+          </div>
+          <div class="assistant-details">
+            <span class="assistant-kicker">ACTIVE ASSISTANT</span>
+            <h2 id="dashboardAssistantName">UJ AI</h2>
+            <p id="dashboardAssistantDescription">Hindi · Hinglish · Voice enabled</p>
+            <div class="assistant-tags"><span>✦ Smart chat</span><span>◉ Voice</span><span>⌁ Context aware</span></div>
+          </div>
+          <div class="dashboard-metrics">
+            <div class="metric-tile"><span>AI CONNECTION</span><strong id="dashboardAiStatus">Checking…</strong></div>
+            <div class="metric-tile"><span>VOICE MODE</span><strong id="dashboardVoiceStatus">Ready</strong></div>
+            <div class="metric-tile"><span>CHAT SESSION</span><strong id="dashboardChatStatus">Active</strong></div>
+          </div>
+        </div>
+        <div class="command-shortcuts" aria-label="Quick actions">
+          <button type="button" data-prompt="Aaj ke liye mera simple daily plan banao.">✦ Daily plan</button>
+          <button type="button" data-prompt="Mujhe Hindi mein ek naya useful skill sikhao.">⌘ Learn something</button>
+          <button type="button" data-prompt="Mere liye ek coding task shuru karo aur step by step guide karo.">⌁ Start a task</button>
+          <button type="button" data-prompt="Mujhe aaj ki important technology news ka short summary do.">◉ News brief</button>
+        </div>
+      </section>
+
       <section class="phone-control" id="phoneControl" aria-label="Phone controls">
         <div class="phone-control-head">
           <div><strong>📱 UJ AI Phone Control</strong><small>फोन के supported apps और settings खोलें</small></div>
