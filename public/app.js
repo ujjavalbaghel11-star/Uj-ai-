@@ -86,15 +86,23 @@ function messageElement(message) {
   heading.className = 'message-heading';
   if (message.role === 'assistant') {
     const avatar = document.createElement('img');
-    avatar.className = 'uj-avatar';
-    avatar.src = window.UJ_AI_AVATAR || '';
-    avatar.alt = 'UJ AI';
+    const isJarvisReply = currentMode === 'jarvis';
+    avatar.className = isJarvisReply ? 'uj-avatar jarvis-message-avatar' : 'uj-avatar';
+    avatar.src = isJarvisReply ? '/file_000000003c9c8211894f36c6a489dae1.png' : (window.UJ_AI_AVATAR || '');
+    avatar.alt = isJarvisReply ? 'UJ JARVIS' : 'UJ AI';
     avatar.loading = 'lazy';
-    heading.append(avatar);
+    if (isJarvisReply) {
+      const frame = document.createElement('div');
+      frame.className = 'jarvis-message-frame';
+      frame.append(avatar);
+      heading.append(frame);
+    } else {
+      heading.append(avatar);
+    }
   }
   const role = document.createElement('div');
   role.className = 'message-role';
-  role.textContent = message.role === 'user' ? 'आप' : 'UJ AI';
+  role.textContent = message.role === 'user' ? 'आप' : (currentMode === 'jarvis' ? 'UJ JARVIS' : 'UJ AI');
   heading.append(role);
   const body = document.createElement('div');
   body.textContent = message.content;
