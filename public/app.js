@@ -648,7 +648,9 @@ async function startNativeListening({ autoSend = false } = {}) {
     updateVoiceControls();
     setStatus(error.message || 'फोन की speech recognition शुरू नहीं हो पाई।', 'error');
     if (voiceConversationActive) voiceConversationActive = false;
-    return Boolean(SpeechRecognition);
+    // The native plugin already handled this tap. Do not fall through to the
+    // browser API, which overwrote the useful Android permission/service error.
+    return true;
   }
 }
 
