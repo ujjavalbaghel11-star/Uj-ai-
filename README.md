@@ -1,3 +1,9 @@
+## Google Search grounding
+
+When a chat message asks for current information (for example, latest news, today's information, prices, weather, or an explicit web/Google search), the Gemini provider requests Google Search grounding. If Gemini returns grounding metadata, UJ AI includes up to five source links in its answer. This uses the configured `GEMINI_API_KEY`; it does not require exposing a key in the browser. The health endpoint reports only `googleSearchReady` as a boolean.
+
+Google Account sign-in, Gmail, Drive, and Calendar are separate OAuth integrations and are not enabled by this feature. They require a Google OAuth client, consent configuration, secure token storage, and user-granted scopes. Do not mark them connected until those credentials and flows are configured and tested.
+
 # UJ AI Cross-Platform — v3.2.12 Native Android Build Package
 
 A responsive Hindi/Hinglish Progressive Web App for Android, iPhone and desktop browsers, backed by a private Node.js server.
