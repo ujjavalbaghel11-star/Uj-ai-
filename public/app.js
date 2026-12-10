@@ -161,7 +161,7 @@ function updateModeButtons() {
   const avatar = $('#dashboardAvatar');
   const jarvisFallback = $('#jarvisAvatarFallback');
   if (avatar) {
-    if (window.UJ_AI_AVATAR && !avatar.src) avatar.src = window.UJ_AI_AVATAR;
+    if (window.UJ_AI_AVATAR) avatar.src = window.UJ_AI_AVATAR;
     avatar.hidden = isJarvis;
   }
   if (jarvisFallback) jarvisFallback.hidden = !isJarvis;
@@ -186,6 +186,12 @@ async function enterApp(user) {
   showApp(user);
   const health = await api('/api/health');
   $('#connectionStatus').textContent = health.aiReady ? 'Secure server connected' : 'AI server key setup pending';
+  const dashboardAi = $('#dashboardAiStatus');
+  const dashboardVoice = $('#dashboardVoiceStatus');
+  if (dashboardAi) dashboardAi.textContent = health.aiReady ? 'Connected' : 'Needs setup';
+  if (dashboardVoice) dashboardVoice.textContent = voiceOutput ? 'Enabled' : 'Muted';
+  const dashboardSystem = $('#dashboardSystemStatus');
+  if (dashboardSystem) dashboardSystem.textContent = health.aiReady ? 'SYSTEM ONLINE' : 'AI SETUP NEEDED';
   $('#googleLogin').hidden = !health.googleSignInAvailable;
   $('#passkeyLogin').hidden = !health.passkeysAvailable || !window.PublicKeyCredential;
   $('#addPasskey').hidden = !health.passkeysAvailable || !window.PublicKeyCredential;
