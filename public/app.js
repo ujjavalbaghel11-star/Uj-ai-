@@ -391,7 +391,8 @@ async function sendMessage(text, { fromVoice = false } = {}) {
         await speak(data.reply);
         if (fromVoice && voiceConversationActive) setStatus('जवाब पूरा हुआ। अब आप बोल सकते हैं।');
       } catch (voiceError) {
-        setStatus('जवाब भेज दिया गया; इस device पर voice playback उपलब्ध नहीं है।', 'muted');
+        const reason = String(voiceError?.message || 'Voice playback unavailable').slice(0, 180);
+        setStatus(`जवाब मिल गया, लेकिन आवाज़ नहीं चल पाई: ${reason}`, 'error');
       }
     }
   } catch (error) {
@@ -507,8 +508,21 @@ async function speak(value) {
   document.querySelectorAll('.uj-avatar, #dashboardAvatar').forEach(avatar => avatar.classList.add('speaking'));
   try {
     if (nativeTts?.speak) {
-      await nativeTts.speak({ text, lang: detectSpeechLanguage(text), profile: currentMode === 'jarvis' ? 'male' : 'female', rate: currentMode === 'jarvis' ? 0.92 : 0.96, pitch: currentMode === 'jarvis' ? 0.72 : 1.12 });
-      return;
+      const options = { text, lang: detectSpeechLanguage(text), profile: currentMode === 'jarvis' ? 'male' : 'female', rate: currentMode === 'jarvis' ? 0.92 : 0.96, pitch: currentMode === 'jarvis' ? 0.72 : 1.12 };
+      let lastError;
+      // Android initializes TextToSpeech asynchronously after the WebView starts.
+      // Retry briefly when the first reply arrives before the native engine is ready.
+      for (let attempt = 0; attempt < 8; attempt++) {
+        try {
+          await nativeTts.speak(options);
+          return;
+        } catch (error) {
+          lastError = error;
+          if (!/not ready|initializ/i.test(String(error?.message || error)) || attempt === 7) throw error;
+          await new Promise(resolve => window.setTimeout(resolve, 300));
+        }
+      }
+      throw lastError || new Error('Android voice engine is not ready.');
     }
     if (!('speechSynthesis' in window) || !('SpeechSynthesisUtterance' in window)) {
       throw new Error('इस browser में voice output उपलब्ध नहीं है। Chrome या UJ AI Android app इस्तेमाल करें।');
