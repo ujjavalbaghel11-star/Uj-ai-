@@ -143,6 +143,8 @@ async function openChat(id, mode = 'personal') {
   currentChatId = id;
   currentMode = mode;
   updateModeButtons();
+  const chatStatus = $('#dashboardChatStatus');
+  if (chatStatus) chatStatus.textContent = 'Active';
   await loadChats(id);
   await loadMessages();
   $('#sidebar').classList.remove('open');
@@ -349,6 +351,8 @@ async function sendMessage(text, { fromVoice = false } = {}) {
 
   const input = $('#messageInput');
   $('#sendButton').disabled = true;
+  const dashboardChatStatus = $('#dashboardChatStatus');
+  if (dashboardChatStatus) dashboardChatStatus.textContent = 'Sending…';
   try {
     // Recover automatically if the chat list has not finished initializing.
     if (!currentChatId) {
@@ -373,6 +377,7 @@ async function sendMessage(text, { fromVoice = false } = {}) {
     setStatus(error.message || 'Message send नहीं हो पाया।', 'error');
   } finally {
     $('#sendButton').disabled = false;
+    if (dashboardChatStatus) dashboardChatStatus.textContent = 'Active';
     if (!fromVoice) input.focus();
   }
 }
@@ -474,7 +479,7 @@ async function speak(value) {
   const token = ++speechQueueToken;
   const text = String(value).slice(0, 12000);
   const nativeTts = nativeSpeechPlugin();
-  document.querySelectorAll('.uj-avatar').forEach(avatar => avatar.classList.add('speaking'));
+  document.querySelectorAll('.uj-avatar, #dashboardAvatar').forEach(avatar => avatar.classList.add('speaking'));
   try {
     if (nativeTts?.speak) {
       await nativeTts.speak({ text, lang: detectSpeechLanguage(text), rate: currentMode === 'jarvis' ? 0.92 : 0.96, pitch: currentMode === 'jarvis' ? 0.72 : 1.12 });
@@ -505,7 +510,7 @@ async function speak(value) {
   } finally {
     if (token === speechQueueToken) {
       pendingSpeechResolve = null;
-      document.querySelectorAll('.uj-avatar').forEach(avatar => avatar.classList.remove('speaking'));
+      document.querySelectorAll('.uj-avatar, #dashboardAvatar').forEach(avatar => avatar.classList.remove('speaking'));
     }
   }
 }
@@ -524,6 +529,8 @@ function updateVoiceControls() {
   $('#voiceConversation').textContent = voiceConversationActive ? '🎧 बातचीत मोड: On' : '🎧 बातचीत मोड: Off';
   $('#voiceConversation').setAttribute('aria-pressed', String(voiceConversationActive));
   $('#micButton').classList.toggle('voice-active', Boolean(activeRecognition) || voiceConversationActive);
+  const dashboardVoice = $('#dashboardVoiceStatus');
+  if (dashboardVoice) dashboardVoice.textContent = voiceConversationActive ? 'Listening' : (voiceOutput ? 'Enabled' : 'Muted');
 }
 function stopListening() {
   voiceConversationActive = false;
