@@ -396,11 +396,14 @@ async function sendMessage(text, { fromVoice = false } = {}) {
       }
     }
   } catch (error) {
-    userBubble?.closest('.message')?.remove();
+    // Keep the user's message visible when the server/provider fails. Removing it
+    // made a failed send look as if the message had vanished without being sent.
     answerBubble?.closest('.message')?.remove();
+    if (!userBubble) userBubble = addTemporaryMessage('user', message);
     if (!fromVoice && !input.value.trim()) input.value = message;
-    addTemporaryMessage('assistant', error.message || 'Message send नहीं हो पाया। फिर कोशिश करें।');
-    setStatus(error.message || 'Message send नहीं हो पाया।', 'error');
+    const reason = error.message || 'Message send नहीं हो पाया। फिर कोशिश करें।';
+    addTemporaryMessage('assistant', `यह message अभी process नहीं हो पाया: ${reason}\nआपका message input में सुरक्षित रखा गया है—service ठीक होने पर फिर Send कर सकते हैं।`);
+    setStatus(reason, 'error');
   } finally {
     sendButton.disabled = false;
     if (dashboardChatStatus) dashboardChatStatus.textContent = 'Active';
