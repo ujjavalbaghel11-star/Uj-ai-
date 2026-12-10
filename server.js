@@ -331,7 +331,7 @@ function credentialIdString(value) {
 }
 
 async function askGemini(message, history, mode) {
-  const model = process.env.GEMINI_MODEL || 'gemini-2.5-flash';
+  const model = process.env.GEMINI_MODEL || 'gemini-3.8-flash';
   const contents = [...history, { role: 'user', content: message }].map(item => ({
     role: item.role === 'assistant' ? 'model' : 'user', parts: [{ text: item.content }]
   }));
