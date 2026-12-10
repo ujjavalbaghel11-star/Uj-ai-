@@ -25,6 +25,8 @@ loadEnv();
 
 const PORT = Number(process.env.PORT || 3000);
 const DB_PATH = process.env.DB_PATH || path.join(ROOT, 'data', 'ujai.sqlite');
+// Operator assertion only; set after attaching a persistent volume and completing a restore test.
+const PERSISTENT_STORAGE_CONFIGURED = process.env.UJ_AI_STORAGE_DURABLE === 'true' && DB_PATH !== ':memory:';
 const NODE_ENV = process.env.NODE_ENV || 'development';
 const SESSION_DAYS = 7;
 const MAX_BODY = 64 * 1024;
@@ -424,7 +426,7 @@ async function handle(req, res) {
     if (req.method !== 'GET' && !originAllowed(req)) { json(res, 403, { error: 'Cross-site request blocked. Check that PUBLIC_ORIGIN exactly matches the deployed app URL, including https:// and the hostname.' }); return; }
     if (pathname === '/api/health' && req.method === 'GET') {
       const aiReady = Boolean(process.env.GEMINI_API_KEY || process.env.OPENAI_API_KEY || (process.env.META_API_KEY && process.env.META_BASE_URL && process.env.META_MODEL));
-      json(res, 200, { ok: true, app: 'UJ AI', version: '3.2.17', aiReady, imageGenerationReady: Boolean(process.env.OPENAI_API_KEY), voiceTtsReady: Boolean(process.env.HEYGEN_API_KEY && process.env.HEYGEN_VOICE_ID), passkeysAvailable: Boolean(webauthn), googleSignInAvailable: false, googleSearchReady: Boolean(process.env.GEMINI_API_KEY) });
+      json(res, 200, { ok: true, app: 'UJ AI', version: '3.2.18', aiReady, imageGenerationReady: Boolean(process.env.OPENAI_API_KEY), voiceTtsReady: Boolean(process.env.HEYGEN_API_KEY && process.env.HEYGEN_VOICE_ID), passkeysAvailable: Boolean(webauthn), googleSignInAvailable: false, googleSearchReady: Boolean(process.env.GEMINI_API_KEY), chatStorage: { engine: 'sqlite', persistentStorageConfigured: PERSISTENT_STORAGE_CONFIGURED, status: PERSISTENT_STORAGE_CONFIGURED ? 'operator-configured' : 'unverified', note: PERSISTENT_STORAGE_CONFIGURED ? 'Persistent volume configuration was asserted by the operator; restore testing is still required.' : 'SQLite durability is unverified. Attach a persistent volume, set UJ_AI_STORAGE_DURABLE=true, and test backup/restore before relying on cross-device history.' } });
       return;
     }
     if (pathname === '/api/auth/google' && req.method === 'GET') {
