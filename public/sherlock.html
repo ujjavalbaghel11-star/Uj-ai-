@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="hi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#111a32">
+  <meta name="description" content="UJ AI Sherlock — search public web image matches with visual search tools.">
+  <link rel="stylesheet" href="/sherlock.css">
+  <title>Sherlock: Face Search · UJ AI</title>
+</head>
+<body>
+  <main class="shell">
+    <header class="top">
+      <a class="back" href="/" aria-label="Back to UJ AI">← UJ AI</a>
+      <span class="status"><i></i> VISUAL SEARCH</span>
+    </header>
+    <section class="hero">
+      <div class="mark">⌕</div>
+      <p class="eyebrow">UJ AI · SHERLOCK</p>
+      <h1>Sherlock: Face Search</h1>
+      <p class="intro">किसी तस्वीर से मिलती-जुलती सार्वजनिक images और webpages खोजें।</p>
+    </section>
+    <section class="panel">
+      <label class="picker" for="imageFile">
+        <span class="picker-icon">＋</span>
+        <strong>फोटो चुनें</strong>
+        <span>JPG, PNG या WEBP · फोटो इसी पेज पर preview होगी</span>
+      </label>
+      <input id="imageFile" type="file" accept="image/jpeg,image/png,image/webp">
+      <div id="previewWrap" class="preview-wrap" hidden>
+        <img id="preview" alt="Selected image preview">
+        <div class="file-meta"><strong id="fileName"></strong><button id="clearImage" type="button" class="text-button">हटाएँ</button></div>
+      </div>
+      <p id="hint" class="hint" role="status">पहले अपनी या ऐसी तस्वीर चुनें जिसे खोजने की आपको अनुमति है।</p>
+      <div class="actions">
+        <button id="googleLens" class="primary" type="button">Google Lens में खोजें ↗</button>
+        <button id="bingVisual" class="secondary" type="button">Bing Visual Search ↗</button>
+      </div>
+      <p class="small">बटन दबाने पर चुनी हुई फोटो अपने-आप कहीं upload नहीं होती। Search site खुलने के बाद वहाँ फोटो अलग से चुनकर upload करनी होगी।</p>
+    </section>
+    <section class="privacy">
+      <strong>🔐 Privacy & safe use</strong>
+      <p>यह फीचर सार्वजनिक image matches और webpages खोजने के लिए है। यह किसी व्यक्ति की चेहरे से पहचान, उसका निजी सोशल अकाउंट या निजी जानकारी निकालने का टूल नहीं है। किसी और की तस्वीर इस्तेमाल करने से पहले उनकी अनुमति लें।</p>
+    </section>
+    <footer>UJ AI · Sherlock visual search</footer>
+  </main>
+  <script src="/sherlock.js" defer></script>
+</body>
+</html>
