@@ -482,7 +482,7 @@ async function speak(value) {
   document.querySelectorAll('.uj-avatar, #dashboardAvatar').forEach(avatar => avatar.classList.add('speaking'));
   try {
     if (nativeTts?.speak) {
-      await nativeTts.speak({ text, lang: detectSpeechLanguage(text), rate: currentMode === 'jarvis' ? 0.92 : 0.96, pitch: currentMode === 'jarvis' ? 0.72 : 1.12 });
+      await nativeTts.speak({ text, lang: detectSpeechLanguage(text), profile: currentMode === 'jarvis' ? 'male' : 'female', rate: currentMode === 'jarvis' ? 0.92 : 0.96, pitch: currentMode === 'jarvis' ? 0.72 : 1.12 });
       return;
     }
     if (!('speechSynthesis' in window) || !('SpeechSynthesisUtterance' in window)) {
