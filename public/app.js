@@ -89,7 +89,7 @@ function messageElement(message, fallbackMode = currentMode) {
     const messageMode = message.mode || fallbackMode;
     const isJarvisReply = messageMode === 'jarvis';
     avatar.className = isJarvisReply ? 'uj-avatar jarvis-message-avatar' : 'uj-avatar';
-    avatar.src = isJarvisReply ? '/file_000000003c9c8211894f36c6a489dae1.png' : (window.UJ_AI_AVATAR || '');
+    avatar.src = isJarvisReply ? '/UJ%20AI%20Avatar_3-1.jpg' : (window.UJ_AI_AVATAR || '');
     avatar.alt = isJarvisReply ? 'UJ JARVIS' : 'UJ AI';
     avatar.loading = 'lazy';
     if (isJarvisReply) {
