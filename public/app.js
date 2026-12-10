@@ -154,9 +154,23 @@ async function loadMessages() {
   renderMessages(data.messages);
 }
 function updateModeButtons() {
-  $$('[data-mode]').forEach(button => button.classList.toggle('active', button.dataset.mode === currentMode));
+  $('[data-mode]').forEach(button => button.classList.toggle('active', button.dataset.mode === currentMode));
   const hints = { personal: 'UJ AI से कुछ भी पूछें…', nursing: 'Nursing Study के बारे में पूछें…', coding: 'Code या programming के बारे में पूछें…', cybersecurity: 'Cybersecurity, networking या logs के बारे में पूछें…', folax: 'Folax Mode में कुछ भी पूछें…', jarvis: 'UJ JARVIS से बात करें…' };
   $('#messageInput').placeholder = hints[currentMode] || hints.personal;
+  const isJarvis = currentMode === 'jarvis';
+  const avatar = $('#dashboardAvatar');
+  const jarvisFallback = $('#jarvisAvatarFallback');
+  if (avatar) {
+    if (window.UJ_AI_AVATAR && !avatar.src) avatar.src = window.UJ_AI_AVATAR;
+    avatar.hidden = isJarvis;
+  }
+  if (jarvisFallback) jarvisFallback.hidden = !isJarvis;
+  const name = $('#dashboardAssistantName');
+  const description = $('#dashboardAssistantDescription');
+  const greeting = $('#dashboardGreeting');
+  if (name) name.textContent = isJarvis ? 'UJ JARVIS' : 'UJ AI';
+  if (description) description.textContent = isJarvis ? 'Male-style voice · Hindi · Hinglish' : 'Female-style voice · Hindi · Hinglish';
+  if (greeting) greeting.textContent = isJarvis ? 'JARVIS ONLINE' : 'Namaste, UJ!';
 }
 async function enterApp(user) {
   const pinState = await api('/api/auth/pin/status');
