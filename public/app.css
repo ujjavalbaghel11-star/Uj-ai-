@@ -70,3 +70,15 @@
 .jarvis-message-frame .jarvis-message-avatar{position:absolute;width:200%;height:200%;max-width:none;left:-31%;top:-16%;object-fit:cover;border:0;border-radius:0;box-shadow:none}
 .jarvis-message-frame .jarvis-message-avatar.speaking{animation:uj-avatar-speaking .7s ease-in-out infinite alternate;box-shadow:0 0 0 3px #38d8c455,0 0 20px #38d8c455}
 @media(max-width:760px){.jarvis-message-frame{width:92px;height:92px}}
+
+/* Assistant portrait depth and gentle idle motion (portrait assets remain unchanged). */
+.assistant-visual{perspective:700px;transform-style:preserve-3d}
+.dashboard-avatar{transform:perspective(700px) rotateY(-7deg) translateZ(8px);filter:saturate(1.08) contrast(1.03);box-shadow:inset -8px 0 16px #1118,0 8px 24px #0009,0 0 0 1px #d7d0ff66}
+.dashboard-avatar:not(.speaking){animation:uj-avatar-idle 5s ease-in-out infinite}
+.jarvis-avatar-fallback{transform:perspective(700px) rotateY(7deg) translateZ(8px);box-shadow:inset -8px 0 16px #07182b99,0 8px 25px #0009,0 0 0 1px #8beeff77}
+.jarvis-avatar-image{filter:saturate(1.08) contrast(1.04)}
+@keyframes uj-avatar-idle{0%,100%{transform:perspective(700px) rotateY(-7deg) translateY(0) translateZ(8px)}50%{transform:perspective(700px) rotateY(4deg) translateY(-3px) translateZ(11px)}}
+.jarvis-message-frame{position:relative;width:48px;height:48px;flex:none;overflow:hidden;border-radius:14px;border:1px solid #54d9ef;box-shadow:0 5px 18px #0008,0 0 14px #35c8ed33;background:#101b34}
+.message-heading .uj-avatar{object-position:center}
+@media(max-width:760px){.message-heading .uj-avatar{width:92px;height:92px}.message-heading .jarvis-message-frame{width:92px;height:92px}}
+@media(prefers-reduced-motion:reduce){.dashboard-avatar:not(.speaking){animation:none}}
