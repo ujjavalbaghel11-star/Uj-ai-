@@ -57,7 +57,7 @@
 .assistant-halo:before,.assistant-halo:after{content:"";position:absolute;inset:8px;border:1px dashed #55dccc66;border-radius:50%}
 .assistant-halo:after{inset:-7px;border-color:#9aaaff35;transform:rotate(35deg)}
 @keyframes uj-halo{to{transform:rotate(360deg)}}
-.dashboard-avatar{position:relative;width:88px;height:88px;border-radius:50%;object-fit:cover;border:2px solid #a79aff;box-shadow:0 6px 24px #0008}
+.dashboard-avatar{position:relative;width:88px;height:88px;border-radius:50%;object-fit:cover;border:2px solid #a79aff;box-shadow:0 6px 24px #0008;transition:transform .18s ease,box-shadow .18s ease}.dashboard-avatar.speaking{animation:uj-dashboard-speaking .7s ease-in-out infinite alternate;box-shadow:0 0 0 4px #38d8c455,0 0 28px #38d8c488}@keyframes uj-dashboard-speaking{from{transform:scale(1)}to{transform:scale(1.07)}}
 .jarvis-avatar-fallback{position:relative;width:88px;height:88px;border-radius:50%;display:flex;flex-direction:column;align-items:center;justify-content:center;border:2px solid #54d9ef;background:radial-gradient(circle at 50% 35%,#335b79,#111c35 70%);box-shadow:0 0 25px #35c8ed55;color:#d9faff}
 .jarvis-avatar-fallback span{font-size:39px;font-weight:900;line-height:1}.jarvis-avatar-fallback small{font-size:8px;letter-spacing:2px;margin-top:4px}
 .assistant-details{min-width:0}.assistant-kicker{font-size:8px;color:#8ea4d0;letter-spacing:1.4px;font-weight:800}.assistant-details h2{font-size:21px;margin:2px 0 1px}.assistant-details p{font-size:10px;color:#aab8d6;margin:0}
