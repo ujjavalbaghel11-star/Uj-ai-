@@ -336,7 +336,7 @@ async function askGemini(message, history, mode) {
     role: item.role === 'assistant' ? 'model' : 'user', parts: [{ text: item.content }]
   }));
   const geminiBase = String(process.env.GEMINI_API_BASE_URL || 'https://generativelanguage.googleapis.com/v1beta').replace(/\/+$/, '');
-  const wantsGoogleSearch = /\\b(search|google|web|internet|latest|today|current|news|weather|price|score)\\b|\\b(खोज|सर्च|गूगल|इंटरनेट|आज की खबर|ताज़ा|ताजा|लेटेस्ट|मौसम|भाव|कीमत)\\b/i.test(message);
+  const wantsGoogleSearch = /\b(search|google|web|internet|latest|today|current|news|weather|price|score)\b|\b(खोज|सर्च|गूगल|इंटरनेट|आज की खबर|ताज़ा|ताजा|लेटेस्ट|मौसम|भाव|कीमत)\b/i.test(message);
   const requestBody = {
     systemInstruction: { parts: [{ text: `${SYSTEM[mode]}\n\n${LANGUAGE_POLICY}\n\n${EMOTIONAL_INTELLIGENCE}` }] },
     contents,
@@ -353,8 +353,8 @@ async function askGemini(message, history, mode) {
   const answer = data.candidates?.[0]?.content?.parts?.map(part => part.text || '').join('').trim();
   if (!answer) throw new Error('Empty model response');
   const groundingChunks = data.candidates?.[0]?.groundingMetadata?.groundingChunks || [];
-  const sources = [...new Map(groundingChunks.map(chunk => chunk.web).filter(web => web?.uri && /^https?:\\/\\//i.test(web.uri)).map(web => [web.uri, web])).values()].slice(0, 5);
-  if (sources.length) return answer + '\n\n**Google Search sources:**\n' + sources.map(source => '- [' + String(source.title || 'Source').replace(/[\\[\\]\\n]/g, '') + '](' + source.uri + ')').join('\n');
+  const sources = [...new Map(groundingChunks.map(chunk => chunk.web).filter(web => web?.uri && /^https?:\/\//i.test(web.uri)).map(web => [web.uri, web])).values()].slice(0, 5);
+  if (sources.length) return answer + '\n\n**Google Search sources:**\n' + sources.map(source => '- [' + String(source.title || 'Source').replace(/[\[\]\n]/g, '') + '](' + source.uri + ')').join('\n');
   return answer;
 }
 async function askOpenAICompatible(baseUrl, apiKey, model, message, history, mode) {
