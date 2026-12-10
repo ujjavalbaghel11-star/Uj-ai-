@@ -510,25 +510,24 @@ async function speak(value) {
   const nativeTts = nativeSpeechPlugin();
   document.querySelectorAll('.uj-avatar, #dashboardAvatar').forEach(avatar => avatar.classList.add('speaking'));
   try {
+    let nativeVoiceError = null;
     if (nativeTts?.speak) {
       const options = { text, lang: detectSpeechLanguage(text), profile: currentMode === 'jarvis' ? 'male' : 'female', rate: currentMode === 'jarvis' ? 0.92 : 0.96, pitch: currentMode === 'jarvis' ? 0.72 : 1.12 };
-      let lastError;
       // Android initializes TextToSpeech asynchronously after the WebView starts.
-      // Retry briefly when the first reply arrives before the native engine is ready.
+      // Retry briefly, then fall back to Web Speech when the native engine fails.
       for (let attempt = 0; attempt < 8; attempt++) {
         try {
           await nativeTts.speak(options);
           return;
         } catch (error) {
-          lastError = error;
-          if (!/not ready|initializ/i.test(String(error?.message || error)) || attempt === 7) throw error;
+          nativeVoiceError = error;
+          if (!/not ready|initializ/i.test(String(error?.message || error)) || attempt === 7) break;
           await new Promise(resolve => window.setTimeout(resolve, 300));
         }
       }
-      throw lastError || new Error('Android voice engine is not ready.');
     }
     if (!('speechSynthesis' in window) || !('SpeechSynthesisUtterance' in window)) {
-      throw new Error('इस browser में voice output उपलब्ध नहीं है। Chrome या UJ AI Android app इस्तेमाल करें।');
+      throw nativeVoiceError || new Error('इस browser में voice output उपलब्ध नहीं है। Chrome या UJ AI Android app इस्तेमाल करें।');
     }
     await new Promise((resolve, reject) => {
       let settled = false;
