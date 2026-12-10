@@ -336,7 +336,7 @@ async function askGemini(message, history, mode) {
     role: item.role === 'assistant' ? 'model' : 'user', parts: [{ text: item.content }]
   }));
   const geminiBase = String(process.env.GEMINI_API_BASE_URL || 'https://generativelanguage.googleapis.com/v1beta').replace(/\/+$/, '');
-  const wantsGoogleSearch = /\b(search|google|web|internet|latest|today|current|news|weather|price|score)\b|\b(खोज|सर्च|गूगल|इंटरनेट|आज की खबर|ताज़ा|ताजा|लेटेस्ट|मौसम|भाव|कीमत)\b/i.test(message);
+  const wantsGoogleSearch = /\b(search|google|google search|web|internet|latest|today|current|news|weather|price|score)\b|\b(खोज|सर्च|गूगल|गूगल से|गूगल पर|इंटरनेट|आज की खबर|ताज़ा|ताजा|लेटेस्ट|मौसम|भाव|कीमत)\b/i.test(message);
   const requestBody = {
     systemInstruction: { parts: [{ text: `${SYSTEM[mode]}\n\n${LANGUAGE_POLICY}\n\n${EMOTIONAL_INTELLIGENCE}` }] },
     contents,
@@ -424,7 +424,7 @@ async function handle(req, res) {
     if (req.method !== 'GET' && !originAllowed(req)) { json(res, 403, { error: 'Cross-site request blocked. Check that PUBLIC_ORIGIN exactly matches the deployed app URL, including https:// and the hostname.' }); return; }
     if (pathname === '/api/health' && req.method === 'GET') {
       const aiReady = Boolean(process.env.GEMINI_API_KEY || process.env.OPENAI_API_KEY || (process.env.META_API_KEY && process.env.META_BASE_URL && process.env.META_MODEL));
-      json(res, 200, { ok: true, app: 'UJ AI', version: '3.2.17', aiReady, imageGenerationReady: Boolean(process.env.OPENAI_API_KEY), voiceTtsReady: Boolean(process.env.HEYGEN_API_KEY && process.env.HEYGEN_VOICE_ID), passkeysAvailable: Boolean(webauthn), googleSignInAvailable: false, googleSearchReady: Boolean(process.env.GEMINI_API_KEY) });
+      json(res, 200, { ok: true, app: 'UJ AI', version: '3.2.18', aiReady, geminiReady: Boolean(process.env.GEMINI_API_KEY), openaiReady: Boolean(process.env.OPENAI_API_KEY), imageGenerationReady: Boolean(process.env.OPENAI_API_KEY), voiceTtsReady: Boolean(process.env.HEYGEN_API_KEY && process.env.HEYGEN_VOICE_ID), passkeysAvailable: Boolean(webauthn), googleSignInAvailable: false, googleSearchReady: Boolean(process.env.GEMINI_API_KEY) });
       return;
     }
     if (pathname === '/api/auth/google' && req.method === 'GET') {
