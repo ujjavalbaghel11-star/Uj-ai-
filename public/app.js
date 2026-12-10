@@ -196,10 +196,11 @@ async function enterApp(user) {
   }
   showApp(user);
   const health = await api('/api/health');
-  $('#connectionStatus').textContent = health.aiReady ? 'Secure server connected' : 'AI server key setup pending';
+  const providerStatus = `Gemini: ${health.geminiReady ? 'Ready' : 'Key needed'} · ChatGPT: ${health.openaiReady ? 'Ready' : 'Key needed'} · Google Search: ${health.googleSearchReady ? 'Ready' : 'Unavailable'}`;
+  $('#connectionStatus').textContent = health.aiReady ? providerStatus : 'AI server key setup pending';
   const dashboardAi = $('#dashboardAiStatus');
   const dashboardVoice = $('#dashboardVoiceStatus');
-  if (dashboardAi) dashboardAi.textContent = health.aiReady ? 'Connected' : 'Needs setup';
+  if (dashboardAi) dashboardAi.textContent = health.aiReady ? `${health.geminiReady ? 'Gemini' : ''}${health.geminiReady && health.openaiReady ? ' + ' : ''}${health.openaiReady ? 'ChatGPT' : ''}${!health.geminiReady && !health.openaiReady ? 'AI connected' : ''}` : 'Needs setup';
   if (dashboardVoice) dashboardVoice.textContent = voiceOutput ? 'Enabled' : 'Muted';
   const dashboardSystem = $('#dashboardSystemStatus');
   if (dashboardSystem) dashboardSystem.textContent = health.aiReady ? 'SYSTEM ONLINE' : 'AI SETUP NEEDED';
