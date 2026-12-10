@@ -10,5 +10,5 @@ test('all AI provider prompts enforce same-language replies and spelling', () =>
   assert.match(source, /Hinglish\/Romanized Hindi/);
   assert.equal((source.match(/\$\{LANGUAGE_POLICY\}/g) || []).length, 2);
   assert.match(source, /jarvis: 'You are UJ AI JARVIS Mode/);
-  assert.match(source, /version: '3\.2\.17'/);
+  assert.match(source, /version: '3.2.18'/);
 });
