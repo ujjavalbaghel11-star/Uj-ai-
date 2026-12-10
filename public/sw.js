@@ -1,9 +1,13 @@
-const CACHE_NAME = 'uj-ai-shell-v4-network-first-1';
+const CACHE_NAME = 'uj-ai-shell-v5-avatar-assets-1';
 const APP_SHELL = [
   '/',
   '/index.html',
   '/app.css',
   '/app.js',
+  '/uj-avatar.js',
+  '/uj-background.js',
+  '/jarvis-voice.js',
+  '/file_000000003c9c8211894f36c6a489dae1.png',
   '/manifest.webmanifest',
   '/icon.svg',
   '/icon-192.png',
