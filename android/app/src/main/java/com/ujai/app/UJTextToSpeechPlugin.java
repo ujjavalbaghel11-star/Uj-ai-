@@ -1,10 +1,12 @@
 package com.ujai.app;
 
 import android.speech.tts.TextToSpeech;
+import android.speech.tts.Voice;
 import android.speech.tts.UtteranceProgressListener;
 import android.os.Bundle;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import com.getcapacitor.JSObject;
 import com.getcapacitor.Plugin;
@@ -55,6 +57,25 @@ public class UJTextToSpeechPlugin extends Plugin {
             return;
         }
 
+        // Prefer an installed voice matching the requested assistant profile.
+        String profile = call.getString("profile", "female");
+        Set<Voice> availableVoices = engine.getVoices();
+        if (availableVoices != null) {
+            String preferred = "male".equalsIgnoreCase(profile)
+                ? "male|david|daniel|george|james|mark|guy|rishi|aarav"
+                : "female|woman|samantha|ava|susan|zira|lekha|kalpana|aditi|priya|neerja|veena|karen";
+            Voice selected = null;
+            for (Voice voice : availableVoices) {
+                Locale voiceLocale = voice.getLocale();
+                if (voiceLocale == null || !voiceLocale.getLanguage().equalsIgnoreCase(locale.getLanguage())) continue;
+                String voiceName = voice.getName().toLowerCase(Locale.ROOT);
+                for (String hint : preferred.split("\\|")) {
+                    if (voiceName.contains(hint)) { selected = voice; break; }
+                }
+                if (selected != null) break;
+            }
+            if (selected != null) engine.setVoice(selected);
+        }
         engine.setSpeechRate(call.getDouble("rate", 1.0).floatValue());
         engine.setPitch(call.getDouble("pitch", 1.0).floatValue());
         String id = call.getCallbackId();
