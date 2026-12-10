@@ -172,7 +172,11 @@ function updateModeButtons() {
   const avatar = $('#dashboardAvatar');
   const jarvisFallback = $('#jarvisAvatarFallback');
   if (avatar) {
-    if (window.UJ_AI_AVATAR) avatar.src = window.UJ_AI_AVATAR;
+    avatar.onerror = () => {
+      avatar.onerror = null;
+      avatar.src = '/UJ%20AI%20Avatar_3-1.jpg';
+    };
+    avatar.src = window.UJ_AI_AVATAR || '/UJ%20AI%20Avatar_3-1.jpg';
     avatar.hidden = isJarvis;
   }
   if (jarvisFallback) jarvisFallback.hidden = !isJarvis;
@@ -835,15 +839,19 @@ function restoreSavedTheme() {
   try {
     const background = localStorage.getItem(UJ_BACKGROUND_KEY);
     if (background) { applyUserBackground(background, false); return; }
-    const preset = localStorage.getItem(UJ_THEME_KEY);
-    if (preset && UJ_THEME_PRESETS[preset]) { applyThemePreset(preset, false); return; }
   } catch {}
   if (window.UJ_AI_BACKGROUND) {
     const shell = $('#appShell');
-    shell.style.backgroundImage = 'linear-gradient(rgba(5,10,24,.82),rgba(5,10,24,.90)),url("' + window.UJ_AI_BACKGROUND + '")';
+    shell.style.backgroundImage = 'linear-gradient(rgba(5,10,24,.38),rgba(5,10,24,.58)),url("' + window.UJ_AI_BACKGROUND + '")';
     shell.style.backgroundSize = 'cover';
     shell.style.backgroundPosition = 'center';
+    shell.style.backgroundAttachment = 'fixed';
+    return;
   }
+  try {
+    const preset = localStorage.getItem(UJ_THEME_KEY);
+    if (preset && UJ_THEME_PRESETS[preset]) applyThemePreset(preset, false);
+  } catch {}
 }
 $('[data-theme-preset]').forEach(button => button.addEventListener('click', () => applyThemePreset(button.dataset.themePreset)));
 $('#generateTheme').addEventListener('click', () => {
