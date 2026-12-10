@@ -79,14 +79,15 @@ function setAuthMode(mode) {
   $('#passwordHint').textContent = register ? 'कम से कम 10 characters का मजबूत password चुनें।' : 'अपना account password डालें।';
   setAuthStatus('');
 }
-function messageElement(message) {
+function messageElement(message, fallbackMode = currentMode) {
   const wrapper = document.createElement('article');
   wrapper.className = `message ${message.role}`;
   const heading = document.createElement('div');
   heading.className = 'message-heading';
   if (message.role === 'assistant') {
     const avatar = document.createElement('img');
-    const isJarvisReply = currentMode === 'jarvis';
+    const messageMode = message.mode || fallbackMode;
+    const isJarvisReply = messageMode === 'jarvis';
     avatar.className = isJarvisReply ? 'uj-avatar jarvis-message-avatar' : 'uj-avatar';
     avatar.src = isJarvisReply ? '/file_000000003c9c8211894f36c6a489dae1.png' : (window.UJ_AI_AVATAR || '');
     avatar.alt = isJarvisReply ? 'UJ JARVIS' : 'UJ AI';
@@ -102,7 +103,7 @@ function messageElement(message) {
   }
   const role = document.createElement('div');
   role.className = 'message-role';
-  role.textContent = message.role === 'user' ? 'आप' : (currentMode === 'jarvis' ? 'UJ JARVIS' : 'UJ AI');
+  role.textContent = message.role === 'user' ? 'आप' : ((message.mode || fallbackMode) === 'jarvis' ? 'UJ JARVIS' : 'UJ AI');
   heading.append(role);
   const body = document.createElement('div');
   body.textContent = message.content;
@@ -120,7 +121,7 @@ function renderMessages(messages) {
     welcome.innerHTML = '<div class="welcome-orb">UJ</div><p class="eyebrow">NAMASTE</p><h1>आज क्या सीखें या बनाएं?</h1><p class="muted">Hindi या Hinglish में पूछें। आपकी chat history account के साथ sync होती है।</p><div class="suggestion-grid"><button class="suggestion" data-prompt="Mujhe aaj ke din ka simple plan banane mein help karo.">आज का plan बनाओ</button><button class="suggestion" data-prompt="Nursing study ke liye vital signs ko simple Hindi mein samjhao.">Nursing topic समझाओ</button><button class="suggestion" data-prompt="Mujhe JavaScript ka ek beginner-friendly example samjhao.">Coding शुरू करें</button><button class="suggestion" data-prompt="Cybersecurity ke basic defensive principles Hindi mein samjhao.">Cybersecurity सीखें</button></div>';
     area.append(welcome);
   } else {
-    for (const item of messages) area.append(messageElement(item));
+    for (const item of messages) area.append(messageElement(item, item.mode || currentMode));
   }
   if (wasNearBottom || !messages.length) area.scrollTop = area.scrollHeight;
 }
@@ -333,10 +334,10 @@ $$('[data-mode]').forEach(button => button.addEventListener('click', () => {
   setStatus(`${button.textContent} mode selected.`);
 }));
 
-function addTemporaryMessage(role, content) {
+function addTemporaryMessage(role, content, mode = currentMode) {
   const area = $('#chatMessages');
   $('#welcome')?.remove();
-  const element = messageElement({ role, content });
+  const element = messageElement({ role, content, mode }, mode);
   area.append(element);
   area.scrollTop = area.scrollHeight;
   return element.querySelector('div:last-child');
@@ -358,33 +359,44 @@ async function sendMessage(text, { fromVoice = false } = {}) {
   }
 
   const input = $('#messageInput');
-  $('#sendButton').disabled = true;
+  const sendButton = $('#sendButton');
   const dashboardChatStatus = $('#dashboardChatStatus');
+  sendButton.disabled = true;
   if (dashboardChatStatus) dashboardChatStatus.textContent = 'Sending…';
+  let userBubble = null;
+  let answerBubble = null;
   try {
-    // Recover automatically if the chat list has not finished initializing.
     if (!currentChatId) {
       setStatus('Chat तैयार हो रही है…');
       await createChat(currentMode);
     }
     if (!currentChatId) throw new Error('Chat शुरू नहीं हो पाई। नया chat बनाकर फिर कोशिश करें।');
 
-    input.value = '';
-    input.style.height = '42px';
-    addTemporaryMessage('user', message);
-    const answer = addTemporaryMessage('assistant', 'Jawab aa raha hai…');
+    userBubble = addTemporaryMessage('user', message);
+    answerBubble = addTemporaryMessage('assistant', 'जवाब आ रहा है…');
     const data = await api('/api/chat', { method: 'POST', body: { chatId: currentChatId, message, mode: currentMode } });
-    answer.textContent = data.reply;
-    if (voiceOutput) {
-      await speak(data.reply);
-      if (fromVoice && voiceConversationActive) setStatus('जवाब पूरा हुआ। अब आप बोल सकते हैं।');
+    answerBubble.textContent = data.reply;
+    if (input.value.trim() === message) {
+      input.value = '';
+      input.style.height = '42px';
     }
-    await loadChats(currentChatId);
+    loadChats(currentChatId).catch(() => {});
+    if (voiceOutput) {
+      try {
+        await speak(data.reply);
+        if (fromVoice && voiceConversationActive) setStatus('जवाब पूरा हुआ। अब आप बोल सकते हैं।');
+      } catch (voiceError) {
+        setStatus('जवाब भेज दिया गया; इस device पर voice playback उपलब्ध नहीं है।', 'muted');
+      }
+    }
   } catch (error) {
+    userBubble?.closest('.message')?.remove();
+    answerBubble?.closest('.message')?.remove();
+    if (!fromVoice && !input.value.trim()) input.value = message;
     addTemporaryMessage('assistant', error.message || 'Message send नहीं हो पाया। फिर कोशिश करें।');
     setStatus(error.message || 'Message send नहीं हो पाया।', 'error');
   } finally {
-    $('#sendButton').disabled = false;
+    sendButton.disabled = false;
     if (dashboardChatStatus) dashboardChatStatus.textContent = 'Active';
     if (!fromVoice) input.focus();
   }
