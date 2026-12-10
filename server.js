@@ -336,15 +336,25 @@ async function askGemini(message, history, mode) {
     role: item.role === 'assistant' ? 'model' : 'user', parts: [{ text: item.content }]
   }));
   const geminiBase = String(process.env.GEMINI_API_BASE_URL || 'https://generativelanguage.googleapis.com/v1beta').replace(/\/+$/, '');
+  const wantsGoogleSearch = /\\b(search|google|web|internet|latest|today|current|news|weather|price|score)\\b|\\b(खोज|सर्च|गूगल|इंटरनेट|आज की खबर|ताज़ा|ताजा|लेटेस्ट|मौसम|भाव|कीमत)\\b/i.test(message);
+  const requestBody = {
+    systemInstruction: { parts: [{ text: `${SYSTEM[mode]}\n\n${LANGUAGE_POLICY}\n\n${EMOTIONAL_INTELLIGENCE}` }] },
+    contents,
+    generationConfig: { temperature: 0.7, maxOutputTokens: 1400 },
+    ...(wantsGoogleSearch ? { tools: [{ google_search: {} }] } : {})
+  };
   const response = await fetch(`${geminiBase}/models/${encodeURIComponent(model)}:generateContent`, {
     method: 'POST', signal: AbortSignal.timeout(30_000),
     headers: { 'Content-Type': 'application/json', 'x-goog-api-key': process.env.GEMINI_API_KEY },
-    body: JSON.stringify({ systemInstruction: { parts: [{ text: `${SYSTEM[mode]}\n\n${LANGUAGE_POLICY}\n\n${EMOTIONAL_INTELLIGENCE}` }] }, contents, generationConfig: { temperature: 0.7, maxOutputTokens: 1400 } })
+    body: JSON.stringify(requestBody)
   });
   const data = await response.json().catch(() => ({}));
   if (!response.ok) throw new Error(`HTTP ${response.status}`);
   const answer = data.candidates?.[0]?.content?.parts?.map(part => part.text || '').join('').trim();
   if (!answer) throw new Error('Empty model response');
+  const groundingChunks = data.candidates?.[0]?.groundingMetadata?.groundingChunks || [];
+  const sources = [...new Map(groundingChunks.map(chunk => chunk.web).filter(web => web?.uri && /^https?:\\/\\//i.test(web.uri)).map(web => [web.uri, web])).values()].slice(0, 5);
+  if (sources.length) return answer + '\n\n**Google Search sources:**\n' + sources.map(source => '- [' + String(source.title || 'Source').replace(/[\\[\\]\\n]/g, '') + '](' + source.uri + ')').join('\n');
   return answer;
 }
 async function askOpenAICompatible(baseUrl, apiKey, model, message, history, mode) {
@@ -414,7 +424,7 @@ async function handle(req, res) {
     if (req.method !== 'GET' && !originAllowed(req)) { json(res, 403, { error: 'Cross-site request blocked. Check that PUBLIC_ORIGIN exactly matches the deployed app URL, including https:// and the hostname.' }); return; }
     if (pathname === '/api/health' && req.method === 'GET') {
       const aiReady = Boolean(process.env.GEMINI_API_KEY || process.env.OPENAI_API_KEY || (process.env.META_API_KEY && process.env.META_BASE_URL && process.env.META_MODEL));
-      json(res, 200, { ok: true, app: 'UJ AI', version: '3.2.17', aiReady, imageGenerationReady: Boolean(process.env.OPENAI_API_KEY), voiceTtsReady: Boolean(process.env.HEYGEN_API_KEY && process.env.HEYGEN_VOICE_ID), passkeysAvailable: Boolean(webauthn), googleSignInAvailable: false });
+      json(res, 200, { ok: true, app: 'UJ AI', version: '3.2.17', aiReady, imageGenerationReady: Boolean(process.env.OPENAI_API_KEY), voiceTtsReady: Boolean(process.env.HEYGEN_API_KEY && process.env.HEYGEN_VOICE_ID), passkeysAvailable: Boolean(webauthn), googleSignInAvailable: false, googleSearchReady: Boolean(process.env.GEMINI_API_KEY) });
       return;
     }
     if (pathname === '/api/auth/google' && req.method === 'GET') {
