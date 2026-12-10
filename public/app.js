@@ -565,10 +565,14 @@ function stopListening() {
   setStatus('Voice बातचीत बंद है।');
 }
 const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
-const NativeSpeechRecognition = window.Capacitor?.Plugins?.SpeechRecognition || window.Capacitor?.registerPlugin?.('SpeechRecognition');
+function getNativeSpeechRecognition() {
+  // Resolve lazily because the Capacitor bridge may initialize after this script begins.
+  try { return window.Capacitor?.Plugins?.SpeechRecognition || window.Capacitor?.registerPlugin?.('SpeechRecognition') || null; }
+  catch { return null; }
+}
 
 async function startNativeListening({ autoSend = false } = {}) {
-  const plugin = NativeSpeechRecognition;
+  const plugin = getNativeSpeechRecognition();
   if (!plugin) return false;
   let handle = null;
   try {
@@ -590,7 +594,7 @@ async function startNativeListening({ autoSend = false } = {}) {
       language: 'hi-IN',
       maxResults: 1,
       prompt: 'UJ AI से बात करें',
-      popup: true,
+      popup: false,
       partialResults: false
     });
     const transcript = String(result.matches?.[0] || '').trim();
@@ -622,12 +626,13 @@ async function startNativeListening({ autoSend = false } = {}) {
     updateVoiceControls();
     setStatus(error.message || 'फोन की speech recognition शुरू नहीं हो पाई।', 'error');
     if (voiceConversationActive) voiceConversationActive = false;
-    return true;
+    return Boolean(SpeechRecognition);
   }
 }
 
 async function startListening({ autoSend = false } = {}) {
-  if (NativeSpeechRecognition && window.Capacitor?.isNativePlatform?.()) {
+  const nativeSpeechRecognition = getNativeSpeechRecognition();
+  if (nativeSpeechRecognition && window.Capacitor?.isNativePlatform?.()) {
     const handled = await startNativeListening({ autoSend });
     if (handled) return;
   }
@@ -709,7 +714,7 @@ $('#stopSpeaking').addEventListener('click', () => {
 });
 $('#voiceConversation').addEventListener('click', () => {
   if (voiceConversationActive) { stopListening(); return; }
-  if (!SpeechRecognition && !(NativeSpeechRecognition && window.Capacitor?.isNativePlatform?.())) { setStatus('इस device में voice conversation supported नहीं है। Keyboard से लिख सकते हैं।', 'error'); return; }
+  if (!SpeechRecognition && !(getNativeSpeechRecognition() && window.Capacitor?.isNativePlatform?.())) { setStatus('इस device में voice conversation supported नहीं है। Keyboard से लिख सकते हैं।', 'error'); return; }
   if (!hasSpeechOutput()) { setStatus('इस device में voice output उपलब्ध नहीं है। Chrome या UJ AI Android app इस्तेमाल करें।', 'error'); return; }
   if (voiceRestartTimer) { clearTimeout(voiceRestartTimer); voiceRestartTimer = null; }
   voiceOutput = true;
