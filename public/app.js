@@ -15,6 +15,8 @@ let voiceRestartTimer = null;
 let voiceRetryDelay = 500;
 let installPrompt = null;
 let refreshTimer = null;
+let heygenVoiceReady = false;
+let activeHeyGenAudio = null;
 
 function setStatus(message, kind = 'muted') {
   const el = $('#composerStatus');
@@ -200,6 +202,7 @@ async function enterApp(user) {
   }
   showApp(user);
   const health = await api('/api/health');
+  heygenVoiceReady = Boolean(health.voiceTtsReady);
   const providerStatus = `Gemini: ${health.geminiReady ? 'Ready' : 'Key needed'} · ChatGPT: ${health.openaiReady ? 'Ready' : 'Key needed'} · Google Search: ${health.googleSearchReady ? 'Ready' : 'Unavailable'}`;
   $('#connectionStatus').textContent = health.aiReady ? providerStatus : 'AI server key setup pending';
   const dashboardAi = $('#dashboardAiStatus');
@@ -510,11 +513,29 @@ async function speak(value) {
   const nativeTts = nativeSpeechPlugin();
   document.querySelectorAll('.uj-avatar, #dashboardAvatar').forEach(avatar => avatar.classList.add('speaking'));
   try {
+    // Use the configured HeyGen Hindi UJ voice for UJ mode; never apply that
+    // female voice to JARVIS. If playback is blocked, fall back to device TTS.
+    if (heygenVoiceReady && currentMode !== 'jarvis') {
+      try {
+        const result = await api('/api/voice/tts', { method: 'POST', body: { text: text.slice(0, 5000) } });
+        if (token !== speechQueueToken) return;
+        if (!result.audioUrl || !/^https:\/\//i.test(result.audioUrl)) throw new Error('HeyGen audio URL unavailable');
+        const audio = new Audio(result.audioUrl);
+        activeHeyGenAudio = audio;
+        await new Promise((resolve, reject) => {
+          audio.onended = resolve;
+          audio.onerror = () => reject(new Error('HeyGen audio playback failed'));
+          audio.play().catch(reject);
+        });
+        return;
+      } catch (error) {
+        if (token !== speechQueueToken) return;
+        console.warn('[UJ AI] HeyGen TTS unavailable; using device voice.', error?.message || error);
+      }
+    }
     let nativeVoiceError = null;
     if (nativeTts?.speak) {
       const options = { text, lang: detectSpeechLanguage(text), profile: currentMode === 'jarvis' ? 'male' : 'female', rate: currentMode === 'jarvis' ? 0.92 : 0.96, pitch: currentMode === 'jarvis' ? 0.72 : 1.12 };
-      // Android initializes TextToSpeech asynchronously after the WebView starts.
-      // Retry briefly, then fall back to Web Speech when the native engine fails.
       for (let attempt = 0; attempt < 8; attempt++) {
         try {
           await nativeTts.speak(options);
@@ -540,8 +561,8 @@ async function speak(value) {
       pendingSpeechResolve = finish;
       const utterance = new SpeechSynthesisUtterance(text);
       utterance.lang = detectSpeechLanguage(text);
-      utterance.rate = 1;
-      utterance.pitch = 1;
+      utterance.rate = currentMode === 'jarvis' ? 0.92 : 0.96;
+      utterance.pitch = currentMode === 'jarvis' ? 0.72 : 1.12;
       const voice = chooseSpeechVoice(utterance.lang);
       if (voice) utterance.voice = voice;
       utterance.onend = () => { if (token === speechQueueToken) finish(); };
@@ -551,12 +572,18 @@ async function speak(value) {
   } finally {
     if (token === speechQueueToken) {
       pendingSpeechResolve = null;
+      activeHeyGenAudio = null;
       document.querySelectorAll('.uj-avatar, #dashboardAvatar').forEach(avatar => avatar.classList.remove('speaking'));
     }
   }
 }
 function stopVoiceOutput() {
   speechQueueToken++;
+  if (activeHeyGenAudio) {
+    activeHeyGenAudio.pause();
+    activeHeyGenAudio.currentTime = 0;
+    activeHeyGenAudio = null;
+  }
   const finish = pendingSpeechResolve;
   pendingSpeechResolve = null;
   if ('speechSynthesis' in window) speechSynthesis.cancel();
