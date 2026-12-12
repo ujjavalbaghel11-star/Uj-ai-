@@ -340,7 +340,7 @@ async function askGemini(message, history, mode) {
   const requestBody = {
     systemInstruction: { parts: [{ text: `${SYSTEM[mode]}\n\n${LANGUAGE_POLICY}\n\n${EMOTIONAL_INTELLIGENCE}` }] },
     contents,
-    generationConfig: { temperature: 0.7, maxOutputTokens: 800 },
+    generationConfig: { temperature: 0.7, maxOutputTokens: 500 },
     ...(wantsGoogleSearch ? { tools: [{ google_search: {} }] } : {})
   };
   const response = await fetch(`${geminiBase}/models/${encodeURIComponent(model)}:generateContent`, {
@@ -360,9 +360,9 @@ async function askGemini(message, history, mode) {
 async function askOpenAICompatible(baseUrl, apiKey, model, message, history, mode) {
   const base = String(baseUrl || '').replace(/\/+$/, '');
   const response = await fetch(`${base}/chat/completions`, {
-    method: 'POST', signal: AbortSignal.timeout(30_000),
+    method: 'POST', signal: AbortSignal.timeout(15_000),
     headers: { Authorization: `Bearer ${apiKey}`, 'Content-Type': 'application/json' },
-    body: JSON.stringify({ model, messages: [{ role: 'system', content: `${SYSTEM[mode]}\n\n${LANGUAGE_POLICY}\n\n${EMOTIONAL_INTELLIGENCE}` }, ...history, { role: 'user', content: message }], temperature: 0.7, max_tokens: 1400 })
+    body: JSON.stringify({ model, messages: [{ role: 'system', content: `${SYSTEM[mode]}\n\n${LANGUAGE_POLICY}\n\n${EMOTIONAL_INTELLIGENCE}` }, ...history, { role: 'user', content: message }], temperature: 0.7, max_tokens: 700 })
   });
   const data = await response.json().catch(() => ({}));
   if (!response.ok) throw new Error(`HTTP ${response.status}`);
@@ -790,7 +790,7 @@ async function handle(req, res) {
       if (!message || message.length > 20000) { json(res, 400, { error: 'Message 1–20000 characters ka hona chahiye.' }); return; }
       const chat = db.prepare('SELECT id,title FROM chats WHERE id=? AND user_id=?').get(chatId, session.userId);
       if (!chat) { json(res, 404, { error: 'Chat nahi mila. Nayi chat shuru karo.' }); return; }
-      const history = db.prepare('SELECT role,content FROM messages WHERE chat_id=? ORDER BY created_at DESC LIMIT 8').all(chatId).reverse();
+      const history = db.prepare('SELECT role,content FROM messages WHERE chat_id=? ORDER BY created_at DESC LIMIT 4').all(chatId).reverse();
       let reply;
       try { reply = await askAI(message, history, mode); }
       catch (error) {
