@@ -220,7 +220,7 @@ async function enterApp(user) {
   clearInterval(refreshTimer);
   refreshTimer = setInterval(() => {
     if (!document.hidden && currentChatId) loadMessages().catch(() => {});
-  }, 20000);
+  }, 60000);
 }
 
 $('#signInTab').addEventListener('click', () => setAuthMode('login'));
