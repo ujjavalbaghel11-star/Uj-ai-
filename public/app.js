@@ -91,7 +91,7 @@ function messageElement(message, fallbackMode = currentMode) {
     const messageMode = message.mode || fallbackMode;
     const isJarvisReply = messageMode === 'jarvis';
     avatar.className = isJarvisReply ? 'uj-avatar jarvis-message-avatar' : 'uj-avatar';
-    avatar.src = isJarvisReply ? '/UJ%20AI%20Avatar_3-1.jpg' : (window.UJ_AI_AVATAR || '');
+    avatar.src = isJarvisReply ? '/UJ%2520AI%2520Avatar_3-1.jpg' : (window.UJ_AI_AVATAR || '');
     avatar.alt = isJarvisReply ? 'UJ JARVIS' : 'UJ AI';
     avatar.loading = 'lazy';
     if (isJarvisReply) {
@@ -176,9 +176,9 @@ function updateModeButtons() {
   if (avatar) {
     avatar.onerror = () => {
       avatar.onerror = null;
-      avatar.src = '/UJ%20AI%20Avatar_3-1.jpg';
+      avatar.src = '/UJ%2520AI%2520Avatar_3-1.jpg';
     };
-    avatar.src = window.UJ_AI_AVATAR || '/UJ%20AI%20Avatar_3-1.jpg';
+    avatar.src = window.UJ_AI_AVATAR || '/UJ%2520AI%2520Avatar_3-1.jpg';
     avatar.hidden = isJarvis;
   }
   if (jarvisFallback) jarvisFallback.hidden = !isJarvis;
