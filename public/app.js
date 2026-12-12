@@ -530,7 +530,9 @@ async function speak(value) {
         return;
       } catch (error) {
         if (token !== speechQueueToken) return;
-        console.warn('[UJ AI] HeyGen TTS unavailable; using device voice.', error?.message || error);
+        console.warn('[UJ AI] HeyGen TTS unavailable; device voice fallback is disabled for UJ mode.', error?.message || error);
+        setStatus('UJ ki nayi HeyGen voice abhi generate nahi hui. Purani voice jaanbujhkar nahi chalayi gayi; text reply available hai.', 'error');
+        return;
       }
     }
     let nativeVoiceError = null;
