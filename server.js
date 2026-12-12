@@ -331,7 +331,7 @@ function credentialIdString(value) {
 }
 
 async function askGemini(message, history, mode) {
-  const model = process.env.GEMINI_MODEL || 'gemini-3.8-flash';
+  const model = process.env.GEMINI_MODEL || 'gemini-3.5-flash-lite';
   const contents = [...history, { role: 'user', content: message }].map(item => ({
     role: item.role === 'assistant' ? 'model' : 'user', parts: [{ text: item.content }]
   }));
@@ -340,11 +340,11 @@ async function askGemini(message, history, mode) {
   const requestBody = {
     systemInstruction: { parts: [{ text: `${SYSTEM[mode]}\n\n${LANGUAGE_POLICY}\n\n${EMOTIONAL_INTELLIGENCE}` }] },
     contents,
-    generationConfig: { temperature: 0.7, maxOutputTokens: 1400 },
+    generationConfig: { temperature: 0.7, maxOutputTokens: 800 },
     ...(wantsGoogleSearch ? { tools: [{ google_search: {} }] } : {})
   };
   const response = await fetch(`${geminiBase}/models/${encodeURIComponent(model)}:generateContent`, {
-    method: 'POST', signal: AbortSignal.timeout(30_000),
+    method: 'POST', signal: AbortSignal.timeout(wantsGoogleSearch ? 20_000 : 15_000),
     headers: { 'Content-Type': 'application/json', 'x-goog-api-key': process.env.GEMINI_API_KEY },
     body: JSON.stringify(requestBody)
   });
@@ -381,7 +381,8 @@ async function askAI(message, history, mode) {
     openai: () => askOpenAICompatible('https://api.openai.com/v1', process.env.OPENAI_API_KEY, process.env.OPENAI_MODEL || 'gpt-4o-mini', message, history, mode),
     meta: () => askOpenAICompatible(process.env.META_BASE_URL, process.env.META_API_KEY, process.env.META_MODEL, message, history, mode)
   };
-  const order = String(process.env.UJ_AI_PROVIDER_ORDER || 'gemini,openai,meta').split(',').map(x => x.trim().toLowerCase()).filter(x => Object.hasOwn(providers, x) && available[x]);
+  // OpenAI previously returned HTTP 401 in production logs. Keep it opt-in until its key is repaired.
+  const order = String(process.env.UJ_AI_PROVIDER_ORDER || 'gemini,meta').split(',').map(x => x.trim().toLowerCase()).filter(x => Object.hasOwn(providers, x) && available[x]);
   if (!order.length) throw Object.assign(new Error('No AI provider configured'), { code: 'NO_PROVIDER' });
   for (const name of order) {
     try { return await providers[name](); }
@@ -789,7 +790,7 @@ async function handle(req, res) {
       if (!message || message.length > 20000) { json(res, 400, { error: 'Message 1–20000 characters ka hona chahiye.' }); return; }
       const chat = db.prepare('SELECT id,title FROM chats WHERE id=? AND user_id=?').get(chatId, session.userId);
       if (!chat) { json(res, 404, { error: 'Chat nahi mila. Nayi chat shuru karo.' }); return; }
-      const history = db.prepare('SELECT role,content FROM messages WHERE chat_id=? ORDER BY created_at DESC LIMIT 12').all(chatId).reverse();
+      const history = db.prepare('SELECT role,content FROM messages WHERE chat_id=? ORDER BY created_at DESC LIMIT 8').all(chatId).reverse();
       let reply;
       try { reply = await askAI(message, history, mode); }
       catch (error) {
