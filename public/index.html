@@ -87,39 +87,46 @@
         <button class="mode-button" data-mode="jarvis" type="button">✦ JARVIS</button>
       </div>
 
-      <section class="command-center" aria-label="UJ AI command center">
-        <div class="command-center-top">
-          <div class="command-copy">
-            <p class="eyebrow">SMART ASSISTANT · CONTROL CENTER</p>
-            <h1 id="dashboardGreeting">Namaste, UJ!</h1>
-            <p id="dashboardSubline">आपका personal AI assistant तैयार है। पूछें, सीखें या कोई काम शुरू करें।</p>
+      <section class="uj-dashboard" aria-label="UJ AI futuristic dashboard">
+        <aside class="uj-dash-left">
+          <section class="uj-panel news-panel">
+            <div class="uj-panel-title"><span>▣ LIVE NEWS</span><b class="live-pill">● LIVE</b></div>
+            <div class="news-tabs"><span class="selected">India</span><span>World</span><span>Tech</span><span>Sports</span></div>
+            <div class="news-feature"><div class="news-thumb">🇮🇳</div><div><strong>India · Top Stories</strong><small>अपनी पसंद की खबरें यहाँ दिखाई देंगी।</small></div></div>
+            <ul class="news-list"><li>Technology & Innovation</li><li>Science and Space</li><li>India and World Updates</li></ul>
+          </section>
+          <section class="uj-panel map-panel">
+            <div class="uj-panel-title">♧ WORLD MAP</div>
+            <div class="world-map-art" aria-label="World map illustration"><span>🌐</span><small>GLOBAL NETWORK</small></div>
+          </section>
+          <section class="uj-panel notification-panel">
+            <div class="uj-panel-title">♢ NOTIFICATIONS <b class="notification-count">3</b></div>
+            <p>◉ UJ AI system status</p><p>✦ Assistant services</p><p>✓ Chat history sync</p>
+          </section>
+        </aside>
+        <section class="uj-dash-center">
+          <div class="uj-center-top">
+            <div class="uj-chip-stack"><div class="uj-feature-chip blue">♧ <span>MEMORY<small>(Brain)</small></span></div><div class="uj-feature-chip green">▦ <span>SKILLS<small>(Abilities)</small></span></div><div class="uj-feature-chip purple">☻ <span>CHARACTER<small>(Personality)</small></span></div><div class="uj-feature-chip amber">⚙ <span>SETTING<small>(Controls)</small></span></div></div>
+            <section class="uj-hero">
+              <div class="uj-hero-ring"><div class="uj-hero-ring-inner"></div><img id="dashboardAvatar" class="dashboard-avatar" alt="UJ AI assistant avatar"></div>
+              <div id="jarvisAvatarFallback" class="jarvis-avatar-fallback" hidden><img class="jarvis-avatar-image" src="/UJ%20AI%20Avatar_3-1.jpg" alt="UJ JARVIS male 3D avatar"></div>
+              <h1 id="dashboardGreeting">Namaste, UJ!</h1><h2 id="dashboardAssistantName">UJ AI</h2><p id="dashboardAssistantDescription">Hindi · Hinglish · Voice enabled</p>
+              <div class="hero-tagline">— ALWAYS HERE FOR YOU —</div>
+            </section>
           </div>
-          <div class="system-pulse"><span class="pulse-dot"></span><span id="dashboardSystemStatus">SYSTEM READY</span></div>
-        </div>
-        <div class="assistant-stage">
-          <div class="assistant-visual">
-            <div class="assistant-halo"></div>
-            <img id="dashboardAvatar" class="dashboard-avatar" alt="UJ AI assistant avatar">
-            <div id="jarvisAvatarFallback" class="jarvis-avatar-fallback" hidden><img class="jarvis-avatar-image" src="/UJ%20AI%20Avatar_3-1.jpg" alt="UJ JARVIS male 3D avatar"></div>
+          <section class="uj-panel agent-panel">
+            <div class="uj-panel-title">♧ AGENT TOWN <small>— Multi AI Agents</small><b class="active-pill">● Active</b></div>
+            <div class="agent-grid"><div><strong>G</strong><span>Gemini</span><small>● Available</small></div><div><strong>◎</strong><span>ChatGPT</span><small>● Available</small></div><div><strong>✳</strong><span>Claude</span><small>● Connected status not verified</small></div><div><strong>∞</strong><span>Meta AI</span><small>● Connected status not verified</small></div><div><strong>◈</strong><span>DeepSeek</span><small>● Connected status not verified</small></div><div><strong>𝕏</strong><span>Grok</span><small>● Connected status not verified</small></div></div>
+          </section>
+          <div class="uj-bottom-panels">
+            <section class="uj-panel system-panel"><div class="uj-panel-title">▦ SYSTEM DASHBOARD</div><div class="system-metrics"><div><span>AI</span><strong id="dashboardAiStatus">Checking…</strong></div><div><span>VOICE</span><strong id="dashboardVoiceStatus">Ready</strong></div><div><span>CHAT</span><strong id="dashboardChatStatus">Active</strong></div><div><span>STATUS</span><strong id="dashboardSystemStatus">SYSTEM READY</strong></div></div></section>
+            <section class="uj-panel quick-panel"><div class="uj-panel-title">QUICK ACTIONS</div><button type="button" data-prompt="Mujhe apne system aur UJ AI ka status batao.">▣ System status</button><button type="button" data-prompt="Mujhe ek naya useful skill sikhao.">▤ Learn skill</button><button type="button" data-prompt="Aaj ke liye mera plan banao.">☾ Daily plan</button></section>
           </div>
-          <div class="assistant-details">
-            <span class="assistant-kicker">ACTIVE ASSISTANT</span>
-            <h2 id="dashboardAssistantName">UJ AI</h2>
-            <p id="dashboardAssistantDescription">Hindi · Hinglish · Voice enabled</p>
-            <div class="assistant-tags"><span>✦ Smart chat</span><span>◉ Voice</span><span>⌁ Context aware</span></div>
-          </div>
-          <div class="dashboard-metrics">
-            <div class="metric-tile"><span>AI CONNECTION</span><strong id="dashboardAiStatus">Checking…</strong></div>
-            <div class="metric-tile"><span>VOICE MODE</span><strong id="dashboardVoiceStatus">Ready</strong></div>
-            <div class="metric-tile"><span>CHAT SESSION</span><strong id="dashboardChatStatus">Active</strong></div>
-          </div>
-        </div>
-        <div class="command-shortcuts" aria-label="Quick actions">
-          <button type="button" data-prompt="Aaj ke liye mera simple daily plan banao.">✦ Daily plan</button>
-          <button type="button" data-prompt="Mujhe Hindi mein ek naya useful skill sikhao.">⌘ Learn something</button>
-          <button type="button" data-prompt="Mere liye ek coding task shuru karo aur step by step guide karo.">⌁ Start a task</button>
-          <button type="button" data-prompt="Mujhe aaj ki important technology news ka short summary do.">◉ News brief</button>
-        </div>
+        </section>
+        <aside class="uj-dash-right">
+          <section class="uj-panel voice-panel"><div class="uj-panel-title">♬ VOICE ASSISTANT <span class="voice-wave">▂▅▇▃▆▂▇</span></div><div class="voice-greeting"><span class="bot-orb">✦</span><p>I am <b id="voiceAssistantName">UJ AI</b>, your smart assistant.<br>How can I help you today?</p></div><p class="voice-help">अपनी आवाज़ में बात करने के लिए नीचे microphone बटन इस्तेमाल करें।</p><div class="voice-panel-foot">Hindi · Hinglish · Voice enabled</div></section>
+          <section class="uj-panel output-panel"><div class="uj-panel-title">✧ AI ASSISTANT OUTPUT</div><div class="output-status">✓ <span>UJ AI is ready to help you…</span></div><div class="output-art">Dream Big…<br>Achieve More…</div></section>
+        </aside>
       </section>
 
       <section class="phone-control" id="phoneControl" aria-label="Phone controls">
