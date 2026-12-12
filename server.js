@@ -23,6 +23,9 @@ function loadEnv(file = path.join(ROOT, '.env')) {
 }
 loadEnv();
 
+// Accept the existing Render variable spelling as well as the documented uppercase name.
+const HEYGEN_API_KEY = process.env.HEYGEN_API_KEY || process.env.heyGen_api_key || process.env.heygen_api_key;
+
 const PORT = Number(process.env.PORT || 3000);
 const DB_PATH = process.env.DB_PATH || path.join(ROOT, 'data', 'ujai.sqlite');
 const NODE_ENV = process.env.NODE_ENV || 'development';
@@ -425,7 +428,7 @@ async function handle(req, res) {
     if (req.method !== 'GET' && !originAllowed(req)) { json(res, 403, { error: 'Cross-site request blocked. Check that PUBLIC_ORIGIN exactly matches the deployed app URL, including https:// and the hostname.' }); return; }
     if (pathname === '/api/health' && req.method === 'GET') {
       const aiReady = Boolean(process.env.GEMINI_API_KEY || process.env.OPENAI_API_KEY || (process.env.META_API_KEY && process.env.META_BASE_URL && process.env.META_MODEL));
-      json(res, 200, { ok: true, app: 'UJ AI', version: '3.2.18', aiReady, geminiReady: Boolean(process.env.GEMINI_API_KEY), openaiReady: Boolean(process.env.OPENAI_API_KEY), imageGenerationReady: Boolean(process.env.OPENAI_API_KEY), voiceTtsReady: Boolean(process.env.HEYGEN_API_KEY && process.env.HEYGEN_VOICE_ID), passkeysAvailable: Boolean(webauthn), googleSignInAvailable: false, googleSearchReady: Boolean(process.env.GEMINI_API_KEY) });
+      json(res, 200, { ok: true, app: 'UJ AI', version: '3.2.18', aiReady, geminiReady: Boolean(process.env.GEMINI_API_KEY), openaiReady: Boolean(process.env.OPENAI_API_KEY), imageGenerationReady: Boolean(process.env.OPENAI_API_KEY), voiceTtsReady: Boolean(HEYGEN_API_KEY && process.env.HEYGEN_VOICE_ID), passkeysAvailable: Boolean(webauthn), googleSignInAvailable: false, googleSearchReady: Boolean(process.env.GEMINI_API_KEY) });
       return;
     }
     if (pathname === '/api/auth/google' && req.method === 'GET') {
@@ -757,14 +760,14 @@ async function handle(req, res) {
       const body = await readJson(req);
       const speechText = String(body.text ?? '').trim();
       if (!speechText || speechText.length > 5000) { json(res, 400, { error: 'Voice text 1–5000 characters ka hona chahiye.' }); return; }
-      if (!process.env.HEYGEN_API_KEY || !process.env.HEYGEN_VOICE_ID) {
+      if (!HEYGEN_API_KEY || !process.env.HEYGEN_VOICE_ID) {
         json(res, 503, { error: 'HeyGen voice abhi server par configure nahi hai.' }); return;
       }
       let upstream;
       try {
         upstream = await fetch('https://api.heygen.com/v3/voices/speech', {
           method: 'POST',
-          headers: { 'X-Api-Key': process.env.HEYGEN_API_KEY, 'Content-Type': 'application/json' },
+          headers: { 'X-Api-Key': HEYGEN_API_KEY, 'Content-Type': 'application/json' },
           body: JSON.stringify({ voice_id: process.env.HEYGEN_VOICE_ID, text: speechText, language: /[\u0900-\u097F]/.test(speechText) ? 'hi' : 'en' }),
           signal: AbortSignal.timeout(60_000)
         });
