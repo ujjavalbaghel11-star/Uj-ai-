@@ -15,8 +15,8 @@ let voiceRestartTimer = null;
 let voiceRetryDelay = 500;
 let installPrompt = null;
 let refreshTimer = null;
-let heygenVoiceReady = false;
-let activeHeyGenAudio = null;
+let kokoroVoiceReady = false;
+let activeVoiceAudio = null;
 
 function setStatus(message, kind = 'muted') {
   const el = $('#composerStatus');
@@ -33,7 +33,7 @@ async function api(path, options = {}) {
       method, headers, credentials: API_BASE ? 'include' : 'same-origin',
       body: options.body === undefined ? undefined : JSON.stringify(options.body)
     });
-    const data = await response.json().catch(() => ({}));
+    const data = options.responseType === 'blob' && response.ok ? await response.blob() : await response.json().catch(() => ({}));
     return { response, data };
   };
   let { response, data } = await send();
@@ -202,7 +202,7 @@ async function enterApp(user) {
   }
   showApp(user);
   const health = await api('/api/health');
-  heygenVoiceReady = Boolean(health.voiceTtsReady);
+  kokoroVoiceReady = Boolean(health.kokoroTtsReady || health.voiceTtsReady);
   const providerStatus = `Gemini: ${health.geminiReady ? 'Ready' : 'Key needed'} · ChatGPT: ${health.openaiReady ? 'Ready' : 'Key needed'} · Google Search: ${health.googleSearchReady ? 'Ready' : 'Unavailable'}`;
   $('#connectionStatus').textContent = health.aiReady ? providerStatus : 'AI server key setup pending';
   const dashboardAi = $('#dashboardAiStatus');
@@ -516,27 +516,31 @@ async function speak(value) {
   const nativeTts = nativeSpeechPlugin();
   document.querySelectorAll('.uj-avatar, #dashboardAvatar').forEach(avatar => avatar.classList.add('speaking'));
   try {
-    // Use the configured HeyGen Hindi UJ voice for UJ mode; never apply that
-    // female voice to JARVIS. If playback is blocked, fall back to device TTS.
-    if (heygenVoiceReady && currentMode !== 'jarvis') {
+    // Prefer the self-hosted Kokoro voice when configured. No HeyGen request
+    // is made; a Kokoro outage simply falls through to the phone's own TTS.
+    if (kokoroVoiceReady) {
       try {
-        const result = await api('/api/voice/tts', { method: 'POST', body: { text: text.slice(0, 5000) } });
+        const blob = await api('/api/voice/tts', {
+          method: 'POST',
+          body: { text: text.slice(0, 5000), profile: currentMode === 'jarvis' ? 'male' : 'female' },
+          responseType: 'blob'
+        });
         if (token !== speechQueueToken) return;
-        if (!result.audioUrl || !/^https:\/\//i.test(result.audioUrl)) throw new Error('HeyGen audio URL unavailable');
-        const audio = new Audio(result.audioUrl);
-        activeHeyGenAudio = audio;
+        const audioUrl = URL.createObjectURL(blob);
+        const audio = new Audio(audioUrl);
+        activeVoiceAudio = audio;
         await new Promise((resolve, reject) => {
           audio.onended = resolve;
-          audio.onerror = () => reject(new Error('HeyGen audio playback failed'));
+          audio.onerror = () => reject(new Error('Kokoro audio playback failed'));
           audio.play().catch(reject);
         });
+        URL.revokeObjectURL(audioUrl);
+        activeVoiceAudio = null;
         return;
       } catch (error) {
         if (token !== speechQueueToken) return;
-        console.warn('[UJ AI] HeyGen TTS unavailable; using device voice fallback.', error?.message || error);
-        setStatus('HeyGen voice अभी उपलब्ध नहीं है; फिलहाल फोन की Hindi voice इस्तेमाल हो रही है।', 'error');
-        // Continue into native/browser TTS below so UJ can still speak when
-        // HeyGen rejects a request (for example, account credits or quota).
+        console.warn('[UJ AI] Kokoro TTS unavailable; using device voice fallback.', error?.message || error);
+        setStatus('AI voice server unavailable; phone voice is being used.', 'error');
       }
     }
     let nativeVoiceError = null;
@@ -578,17 +582,17 @@ async function speak(value) {
   } finally {
     if (token === speechQueueToken) {
       pendingSpeechResolve = null;
-      activeHeyGenAudio = null;
+      activeVoiceAudio = null;
       document.querySelectorAll('.uj-avatar, #dashboardAvatar').forEach(avatar => avatar.classList.remove('speaking'));
     }
   }
 }
 function stopVoiceOutput() {
   speechQueueToken++;
-  if (activeHeyGenAudio) {
-    activeHeyGenAudio.pause();
-    activeHeyGenAudio.currentTime = 0;
-    activeHeyGenAudio = null;
+  if (activeVoiceAudio) {
+    activeVoiceAudio.pause();
+    activeVoiceAudio.currentTime = 0;
+    activeVoiceAudio = null;
   }
   const finish = pendingSpeechResolve;
   pendingSpeechResolve = null;
