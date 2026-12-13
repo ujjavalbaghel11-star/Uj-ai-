@@ -764,12 +764,12 @@ async function handle(req, res) {
       if (!KOKORO_TTS_URL) {
         json(res, 503, { error: 'Kokoro voice server abhi connect nahi hai; phone voice fallback use hogi.' }); return;
       }
-      const isHindi = /[\\u0900-\\u097F]/.test(speechText);
+      const isHindi = /[\u0900-\u097F]/.test(speechText);
       const isJarvis = body.profile === 'male';
       const voice = isHindi ? (isJarvis ? 'hm_omega' : 'hf_alpha') : (isJarvis ? 'am_michael' : 'af_bella');
       let upstream;
       try {
-        const endpoint = /\\/v1\\/audio\\/speech$/i.test(KOKORO_TTS_URL) ? KOKORO_TTS_URL : `${KOKORO_TTS_URL}/v1/audio/speech`;
+        const endpoint = /\/v1\/audio\/speech$/i.test(KOKORO_TTS_URL) ? KOKORO_TTS_URL : `${KOKORO_TTS_URL}/v1/audio/speech`;
         const headers = { 'Content-Type': 'application/json' };
         if (KOKORO_TTS_API_KEY) headers.Authorization = `Bearer ${KOKORO_TTS_API_KEY}`;
         upstream = await fetch(endpoint, {
