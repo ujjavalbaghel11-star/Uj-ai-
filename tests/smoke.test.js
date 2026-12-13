@@ -198,7 +198,7 @@ async function request(route, options = {}) {
   assert.equal(login.response.status, 200);
   const syncedChats = await request('/api/chats');
   assert.equal(syncedChats.response.status, 200);
-  assert.equal(syncedChats.data.chats.length, 4);
+  assert.equal(syncedChats.data.chats.length, 5);
   assert.ok(syncedChats.data.chats.some(item => item.id === chatId), 'same account should see its saved chats after signing in again');
   assert.ok(syncedChats.data.chats.some(item => item.mode === 'cybersecurity'), 'cybersecurity chat mode should persist');
   assert.ok(syncedChats.data.chats.some(item => item.mode === 'folax'), 'Folax mode should persist');
