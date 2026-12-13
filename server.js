@@ -376,6 +376,31 @@ async function askOpenAICompatible(baseUrl, apiKey, model, message, history, mod
   if (!answer) throw new Error('Empty model response');
   return answer;
 }
+function askLocalCore(message) {
+  const input = String(message || '').trim();
+  if (!input) return null;
+  if (/^(hi|hello|hey|namaste|नमस्ते|नमस्कार|हाय|हेलो)[!.\\s]*$/i.test(input)) {
+    return 'Namaste! Main UJ AI ka built-in core hoon. Basic commands aur phone-side voice fallback bina external AI provider ke kaam kar sakte hain. Complex sawalon ke liye AI model connection chahiye.';
+  }
+  if (/\\b(what can you do|help|commands|tum kya kar sakte ho|kya kar sakte ho|मदद|क्या कर सकते हो)\\b/i.test(input)) {
+    return 'Main basic offline commands chala sakta hoon: greeting, date/time aur simple calculations. Chat reasoning, live search, image generation aur advanced tasks ke liye configured AI/service connection zaroori hai.';
+  }
+  if (/\\b(time|samay|समय|kitne baje)\\b/i.test(input)) {
+    return 'Server ka current time: ' + new Intl.DateTimeFormat('en-IN', { dateStyle: 'medium', timeStyle: 'medium', timeZone: 'Asia/Kolkata' }).format(new Date()) + ' (India).';
+  }
+  if (/\\b(date|today|aaj ki date|तारीख|आज की तारीख)\\b/i.test(input)) {
+    return 'Aaj ki date: ' + new Intl.DateTimeFormat('hi-IN', { dateStyle: 'full', timeZone: 'Asia/Kolkata' }).format(new Date()) + '.';
+  }
+  const math = input.match(/^\\s*(-?\\d+(?:\\.\\d+)?)\\s*([+*/%-])\\s*(-?\\d+(?:\\.\\d+)?)\\s*[=?]?\\s*$/);
+  if (math) {
+    const a = Number(math[1]), b = Number(math[3]), op = math[2];
+    if (op === '/' && b === 0) return 'Zero se divide nahi kar sakte.';
+    const value = op === '+' ? a + b : op === '-' ? a - b : op === '*' ? a * b : op === '/' ? a / b : a % b;
+    return 'Answer: ' + String(Number(value.toPrecision(12)));
+  }
+  return null;
+}
+
 async function askAI(message, history, mode) {
   const available = {
     gemini: Boolean(process.env.GEMINI_API_KEY),
@@ -389,11 +414,17 @@ async function askAI(message, history, mode) {
   };
   // OpenAI previously returned HTTP 401 in production logs. Keep it opt-in until its key is repaired.
   const order = String(process.env.UJ_AI_PROVIDER_ORDER || 'gemini,meta').split(',').map(x => x.trim().toLowerCase()).filter(x => Object.hasOwn(providers, x) && available[x]);
-  if (!order.length) throw Object.assign(new Error('No AI provider configured'), { code: 'NO_PROVIDER' });
+  if (!order.length) {
+    const localReply = askLocalCore(message);
+    if (localReply) return localReply;
+    throw Object.assign(new Error('No AI provider configured'), { code: 'NO_PROVIDER' });
+  }
   for (const name of order) {
     try { return await providers[name](); }
     catch (error) { console.error(`[UJ AI provider ${name}] request failed (${String(error.message).slice(0, 80)})`); }
   }
+  const localReply = askLocalCore(message);
+  if (localReply) return localReply;
   throw Object.assign(new Error('All configured providers failed'), { code: 'PROVIDER_FAILED' });
 }
 
@@ -431,7 +462,7 @@ async function handle(req, res) {
     if (req.method !== 'GET' && !originAllowed(req)) { json(res, 403, { error: 'Cross-site request blocked. Check that PUBLIC_ORIGIN exactly matches the deployed app URL, including https:// and the hostname.' }); return; }
     if (pathname === '/api/health' && req.method === 'GET') {
       const aiReady = Boolean(process.env.GEMINI_API_KEY || process.env.OPENAI_API_KEY || (process.env.META_API_KEY && process.env.META_BASE_URL && process.env.META_MODEL));
-      json(res, 200, { ok: true, app: 'UJ AI', version: '3.2.18', aiReady, geminiReady: Boolean(process.env.GEMINI_API_KEY), openaiReady: Boolean(process.env.OPENAI_API_KEY), imageGenerationReady: Boolean(process.env.OPENAI_API_KEY), voiceTtsReady: Boolean(HEYGEN_API_KEY || KOKORO_TTS_URL), heygenTtsReady: Boolean(HEYGEN_API_KEY), kokoroTtsReady: Boolean(KOKORO_TTS_URL), passkeysAvailable: Boolean(webauthn), googleSignInAvailable: false, googleSearchReady: Boolean(process.env.GEMINI_API_KEY) });
+      json(res, 200, { ok: true, app: 'UJ AI', version: '3.2.19', coreReady: true, localCoreReady: true, modelIndependent: false, aiReady, geminiReady: Boolean(process.env.GEMINI_API_KEY), openaiReady: Boolean(process.env.OPENAI_API_KEY), imageGenerationReady: Boolean(process.env.OPENAI_API_KEY), voiceTtsReady: Boolean(HEYGEN_API_KEY || KOKORO_TTS_URL), heygenTtsReady: Boolean(HEYGEN_API_KEY), kokoroTtsReady: Boolean(KOKORO_TTS_URL), passkeysAvailable: Boolean(webauthn), googleSignInAvailable: false, googleSearchReady: Boolean(process.env.GEMINI_API_KEY) });
       return;
     }
     if (pathname === '/api/auth/google' && req.method === 'GET') {
