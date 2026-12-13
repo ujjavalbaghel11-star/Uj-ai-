@@ -181,3 +181,7 @@ A dedicated JARVIS chat mode is now available in the mode row. It has its own se
 - Storage limits: 100 projects/account, 200 files/project, 48 KB/file, 1 MB/project.
 - This is a basic source-file workspace, not a full IDE: it does not execute code, install dependencies, build APKs, or provide GitHub sync yet.
 - Production hosting must use persistent storage for the SQLite database. GitHub integration requires a separately authorized OAuth connection.
+
+
+## Kokoro voice engine (optional self-hosted)
+UJ AI can use a self-hosted Kokoro TTS server instead of HeyGen. Set `KOKORO_TTS_URL` in the server environment to the base URL of an OpenAI-compatible Kokoro server (or its `/v1/audio/speech` endpoint). If that server requires a bearer token, set `KOKORO_TTS_API_KEY`. Hindi UJ uses `hf_alpha`; Hindi JARVIS uses `hm_omega`. For English, UJ uses `af_bella` and JARVIS uses `am_michael`. When Kokoro is not configured or unavailable, the app falls back to Android/browser TTS. Kokoro model hosting requires compute and storage; this repository integration does not itself provision or pay for a model host. HeyGen is no longer called by the app's speech path.
