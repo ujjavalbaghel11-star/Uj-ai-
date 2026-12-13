@@ -26,6 +26,8 @@ loadEnv();
 // Optional self-hosted Kokoro TTS endpoint. No provider API key is required when the endpoint is privately hosted.
 const KOKORO_TTS_URL = String(process.env.KOKORO_TTS_URL || '').trim().replace(/\/+$/, '');
 const KOKORO_TTS_API_KEY = String(process.env.KOKORO_TTS_API_KEY || '').trim();
+const HEYGEN_API_KEY = String(process.env.HEYGEN_API_KEY || '').trim();
+const HEYGEN_VOICE_ID = String(process.env.HEYGEN_VOICE_ID || '340b51495020491cb044f13998b5a719').trim();
 
 const PORT = Number(process.env.PORT || 3000);
 const DB_PATH = process.env.DB_PATH || path.join(ROOT, 'data', 'ujai.sqlite');
@@ -429,7 +431,7 @@ async function handle(req, res) {
     if (req.method !== 'GET' && !originAllowed(req)) { json(res, 403, { error: 'Cross-site request blocked. Check that PUBLIC_ORIGIN exactly matches the deployed app URL, including https:// and the hostname.' }); return; }
     if (pathname === '/api/health' && req.method === 'GET') {
       const aiReady = Boolean(process.env.GEMINI_API_KEY || process.env.OPENAI_API_KEY || (process.env.META_API_KEY && process.env.META_BASE_URL && process.env.META_MODEL));
-      json(res, 200, { ok: true, app: 'UJ AI', version: '3.2.18', aiReady, geminiReady: Boolean(process.env.GEMINI_API_KEY), openaiReady: Boolean(process.env.OPENAI_API_KEY), imageGenerationReady: Boolean(process.env.OPENAI_API_KEY), voiceTtsReady: Boolean(KOKORO_TTS_URL), kokoroTtsReady: Boolean(KOKORO_TTS_URL), passkeysAvailable: Boolean(webauthn), googleSignInAvailable: false, googleSearchReady: Boolean(process.env.GEMINI_API_KEY) });
+      json(res, 200, { ok: true, app: 'UJ AI', version: '3.2.18', aiReady, geminiReady: Boolean(process.env.GEMINI_API_KEY), openaiReady: Boolean(process.env.OPENAI_API_KEY), imageGenerationReady: Boolean(process.env.OPENAI_API_KEY), voiceTtsReady: Boolean(HEYGEN_API_KEY || KOKORO_TTS_URL), heygenTtsReady: Boolean(HEYGEN_API_KEY), kokoroTtsReady: Boolean(KOKORO_TTS_URL), passkeysAvailable: Boolean(webauthn), googleSignInAvailable: false, googleSearchReady: Boolean(process.env.GEMINI_API_KEY) });
       return;
     }
     if (pathname === '/api/auth/google' && req.method === 'GET') {
@@ -761,36 +763,83 @@ async function handle(req, res) {
       const body = await readJson(req);
       const speechText = String(body.text ?? '').trim();
       if (!speechText || speechText.length > 5000) { json(res, 400, { error: 'Voice text 1–5000 characters ka hona chahiye.' }); return; }
-      if (!KOKORO_TTS_URL) {
-        json(res, 503, { error: 'Kokoro voice server abhi connect nahi hai; phone voice fallback use hogi.' }); return;
-      }
       const isHindi = /[\u0900-\u097F]/.test(speechText);
       const isJarvis = body.profile === 'male';
-      const voice = isHindi ? (isJarvis ? 'hm_omega' : 'hf_alpha') : (isJarvis ? 'am_michael' : 'af_bella');
-      let upstream;
-      try {
-        const endpoint = /\/v1\/audio\/speech$/i.test(KOKORO_TTS_URL) ? KOKORO_TTS_URL : `${KOKORO_TTS_URL}/v1/audio/speech`;
-        const headers = { 'Content-Type': 'application/json' };
-        if (KOKORO_TTS_API_KEY) headers.Authorization = `Bearer ${KOKORO_TTS_API_KEY}`;
-        upstream = await fetch(endpoint, {
-          method: 'POST',
-          headers,
-          body: JSON.stringify({ model: 'kokoro', input: speechText, voice, response_format: 'mp3', speed: 1.0 }),
-          signal: AbortSignal.timeout(60_000)
-        });
-      } catch {
-        json(res, 503, { error: 'Kokoro voice server se connection nahi ho paya; phone voice fallback use hogi.' }); return;
+      let audio = null;
+      let contentType = 'audio/mpeg';
+
+      // Preferred UJ voice: HeyGen. Keep the API key on the server and never expose it to the app.
+      if (HEYGEN_API_KEY && !isJarvis) {
+        try {
+          const response = await fetch('https://api.heygen.com/v3/models/audio/tts', {
+            method: 'POST',
+            headers: { 'X-Api-Key': HEYGEN_API_KEY, 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              model: 'heygen-voice-1',
+              voice_id: HEYGEN_VOICE_ID,
+              text: speechText,
+              language: isHindi ? 'hi' : 'en',
+              speed: 1.0
+            }),
+            signal: AbortSignal.timeout(45_000)
+          });
+          const data = await response.json().catch(() => ({}));
+          if (!response.ok) {
+            console.warn('[UJ AI voice] HeyGen TTS failed:', response.status, data?.message || data?.error || '');
+          } else {
+            const audioUrl = data?.data?.audio_url || data?.audio_url || data?.data?.url || data?.url;
+            if (typeof audioUrl === 'string') {
+              const parsedAudioUrl = new URL(audioUrl);
+              if (parsedAudioUrl.protocol === 'https:' && (parsedAudioUrl.hostname === 'files.heygen.ai' || parsedAudioUrl.hostname.endsWith('.heygen.ai'))) {
+                const audioResponse = await fetch(parsedAudioUrl, { signal: AbortSignal.timeout(30_000) });
+                if (audioResponse.ok) {
+                  const candidate = Buffer.from(await audioResponse.arrayBuffer());
+                  if (candidate.length > 0 && candidate.length <= 8_000_000) {
+                    audio = candidate;
+                    contentType = audioResponse.headers.get('content-type')?.startsWith('audio/') ? audioResponse.headers.get('content-type') : 'audio/mpeg';
+                  }
+                }
+              }
+            }
+          }
+        } catch (error) {
+          console.warn('[UJ AI voice] HeyGen unavailable; trying fallback:', error?.message || error);
+        }
       }
-      if (!upstream.ok) {
-        console.error('[UJ AI voice] Kokoro request failed:', upstream.status);
-        json(res, 503, { error: 'Kokoro voice abhi available nahi; phone voice fallback use hogi.' }); return;
+
+      // Kokoro is the next fallback (and the primary option for JARVIS when configured).
+      if (!audio && KOKORO_TTS_URL) {
+        const voice = isHindi ? (isJarvis ? 'hm_omega' : 'hf_alpha') : (isJarvis ? 'am_michael' : 'af_bella');
+        try {
+          const endpoint = /\/v1\/audio\/speech$/i.test(KOKORO_TTS_URL) ? KOKORO_TTS_URL : `${KOKORO_TTS_URL}/v1/audio/speech`;
+          const headers = { 'Content-Type': 'application/json' };
+          if (KOKORO_TTS_API_KEY) headers.Authorization = `Bearer ${KOKORO_TTS_API_KEY}`;
+          const response = await fetch(endpoint, {
+            method: 'POST',
+            headers,
+            body: JSON.stringify({ model: 'kokoro', input: speechText, voice, response_format: 'mp3', speed: 1.0 }),
+            signal: AbortSignal.timeout(60_000)
+          });
+          if (response.ok) {
+            const candidate = Buffer.from(await response.arrayBuffer());
+            if (candidate.length > 0 && candidate.length <= 8_000_000) {
+              audio = candidate;
+              contentType = response.headers.get('content-type')?.startsWith('audio/') ? response.headers.get('content-type') : 'audio/mpeg';
+            }
+          } else {
+            console.warn('[UJ AI voice] Kokoro request failed:', response.status);
+          }
+        } catch (error) {
+          console.warn('[UJ AI voice] Kokoro unavailable:', error?.message || error);
+        }
       }
-      const audio = Buffer.from(await upstream.arrayBuffer());
-      if (!audio.length || audio.length > 8_000_000) {
-        json(res, 502, { error: 'Kokoro se valid audio nahi mili; phone voice fallback use hogi.' }); return;
+
+      if (!audio) {
+        json(res, 503, { error: 'AI voice providers abhi unavailable hain; phone voice fallback use hogi.' });
+        return;
       }
       securityHeaders(res);
-      res.writeHead(200, { 'Content-Type': upstream.headers.get('content-type')?.startsWith('audio/') ? upstream.headers.get('content-type') : 'audio/mpeg', 'Content-Length': String(audio.length), 'Cache-Control': 'no-store' });
+      res.writeHead(200, { 'Content-Type': contentType, 'Content-Length': String(audio.length), 'Cache-Control': 'no-store' });
       res.end(audio);
       return;
     }
