@@ -160,3 +160,46 @@
   .phone-control{max-height:12dvh;}
   .messages{min-height:100px;}
 }
+
+
+/* UJ AI mobile dashboard visibility fix: keep the avatar area in the visible,
+   scrollable dashboard instead of clipping the entire dashboard to 29–34dvh. */
+@media (max-width: 760px) {
+  .uj-dashboard {
+    flex: 1 1 auto;
+    max-height: none !important;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding-bottom: max(14px, env(safe-area-inset-bottom));
+  }
+  .uj-dash-center { min-width: 0; }
+  .uj-center-top { min-height: 230px; }
+  .uj-hero {
+    min-width: 0;
+    min-height: 224px;
+    overflow: visible;
+  }
+  .uj-hero-ring {
+    flex: none;
+    width: 126px;
+    height: 126px;
+    margin: 4px auto 0;
+  }
+  .uj-hero-ring .dashboard-avatar,
+  .uj-hero-ring .jarvis-avatar-fallback {
+    width: 108px;
+    height: 108px;
+  }
+  .uj-hero-ring .dashboard-avatar {
+    display: block;
+    object-fit: cover;
+    object-position: center 28%;
+    opacity: 1;
+    visibility: visible;
+  }
+}
+@media (max-height: 700px) and (max-width: 760px) {
+  .uj-dashboard { max-height: none !important; }
+  .uj-hero { min-height: 208px; }
+}
