@@ -429,14 +429,14 @@ const PHONE_ACTIONS = {
 function detectPhoneCommand(text) {
   const value = text.toLocaleLowerCase('en-IN').replace(/[.,!?।]/g, ' ').replace(/\s+/g, ' ').trim();
   const patterns = [
-    ['youtube', /(?:youtube|यूट्यूब).*(?:kholo|khol do|open|chalao)|(?:kholo|open).*(?:youtube|यूट्यूब)/],
-    ['whatsapp', /(?:whatsapp|व्हाट्सएप).*(?:kholo|khol do|open)|(?:kholo|open).*(?:whatsapp|व्हाट्सएप)/],
-    ['camera', /(?:camera|कैमरा).*(?:kholo|khol do|open)|(?:kholo|open).*(?:camera|कैमरा)/],
-    ['chrome', /(?:chrome|क्रोम|browser).*(?:kholo|khol do|open)|(?:kholo|open).*(?:chrome|क्रोम|browser)/],
-    ['wifi', /(?:wifi|wi fi|वाई.?फाई).*(?:setting|सेटिंग).*(?:kholo|open)|(?:wifi|wi fi|वाई.?फाई).*(?:kholo|open)/],
-    ['bluetooth', /(?:bluetooth|ब्लूटूथ).*(?:setting|सेटिंग)?.*(?:kholo|open)/],
-    ['settings', /(?:phone )?(?:settings|setting|सेटिंग).*(?:kholo|khol do|open)|(?:kholo|open).*(?:settings|setting|सेटिंग)/],
-    ['dialer', /(?:phone|dialer|call screen|डायलर).*(?:kholo|khol do|open)|(?:kholo|open).*(?:phone|dialer|डायलर)/]
+    ['youtube', /(?:youtube|यूट्यूब).*(?:kholo|khol do|open|chalao|खोलो|खोल दो|चलाओ|चला दो|चालू करो)|(?:kholo|open|खोलो|खोल दो|चलाओ|चालू करो).*(?:youtube|यूट्यूब)/],
+    ['whatsapp', /(?:whatsapp|व्हाट्सएप).*(?:kholo|khol do|open|खोलो|खोल दो|चालू करो)|(?:kholo|open|खोलो|खोल दो|चालू करो).*(?:whatsapp|व्हाट्सएप)/],
+    ['camera', /(?:camera|कैमरा).*(?:kholo|khol do|open|खोलो|खोल दो|चालू करो)|(?:kholo|open|खोलो|खोल दो|चालू करो).*(?:camera|कैमरा)/],
+    ['chrome', /(?:chrome|क्रोम|browser|ब्राउज़र).*(?:kholo|khol do|open|खोलो|खोल दो|चालू करो)|(?:kholo|open|खोलो|खोल दो|चालू करो).*(?:chrome|क्रोम|browser|ब्राउज़र)/],
+    ['wifi', /(?:wifi|wi fi|वाई.?फाई).*(?:setting|सेटिंग).*(?:kholo|open|खोलो|खोल दो)|(?:wifi|wi fi|वाई.?फाई).*(?:kholo|open|खोलो|खोल दो)/],
+    ['bluetooth', /(?:bluetooth|ब्लूटूथ).*(?:setting|सेटिंग)?.*(?:kholo|open|खोलो|खोल दो|चालू करो)/],
+    ['settings', /(?:phone )?(?:settings|setting|सेटिंग).*(?:kholo|khol do|open|खोलो|खोल दो)|(?:kholo|open|खोलो|खोल दो).*(?:settings|setting|सेटिंग)/],
+    ['dialer', /(?:phone|dialer|call screen|डायलर|फोन).*(?:kholo|khol do|open|खोलो|खोल दो)|(?:kholo|open|खोलो|खोल दो).*(?:phone|dialer|डायलर|फोन)/]
   ];
   for (const [key, pattern] of patterns) if (pattern.test(value)) return { key, label: PHONE_ACTIONS[key].label };
   return null;
@@ -601,6 +601,11 @@ function updateVoiceControls() {
   $('#voiceToggle').setAttribute('aria-pressed', String(voiceOutput));
   $('#voiceConversation').textContent = voiceConversationActive ? '🎧 बातचीत मोड: On' : '🎧 बातचीत मोड: Off';
   $('#voiceConversation').setAttribute('aria-pressed', String(voiceConversationActive));
+  const wakeButton = $('#wakeButton');
+  if (wakeButton) {
+    wakeButton.textContent = voiceConversationActive ? '🎙 UJ Wake: On' : '🎙 UJ Wake';
+    wakeButton.setAttribute('aria-pressed', String(voiceConversationActive));
+  }
   $('#micButton').classList.toggle('voice-active', Boolean(activeRecognition) || voiceConversationActive);
   const dashboardVoice = $('#dashboardVoiceStatus');
   if (dashboardVoice) dashboardVoice.textContent = voiceConversationActive ? 'Listening' : (voiceOutput ? 'Enabled' : 'Muted');
@@ -777,6 +782,24 @@ $('#voiceConversation').addEventListener('click', () => {
   voiceConversationActive = true;
   updateVoiceControls();
   setStatus('🎧 बातचीत चालू है। बोलें; आपका सवाल भेजकर जवाब आवाज़ में सुनाऊँगा। रोकने के लिए ⏹ दबाएँ।');
+  startListening({ autoSend: true });
+});
+$('#wakeButton').addEventListener('click', () => {
+  if (voiceConversationActive) { stopListening(); return; }
+  if (!SpeechRecognition && !(getNativeSpeechRecognition() && window.Capacitor?.isNativePlatform?.())) {
+    setStatus('इस device में voice recognition उपलब्ध नहीं है। Keyboard से लिख सकते हैं।', 'error');
+    return;
+  }
+  if (!hasSpeechOutput()) {
+    setStatus('इस device में voice output उपलब्ध नहीं है।', 'error');
+    return;
+  }
+  if (voiceRestartTimer) { clearTimeout(voiceRestartTimer); voiceRestartTimer = null; }
+  voiceOutput = true;
+  voiceRetryDelay = 500;
+  voiceConversationActive = true;
+  updateVoiceControls();
+  setStatus('🎙 UJ Wake चालू है। ऐप खुला रखें और बोलें; रोकने के लिए फिर दबाएँ।');
   startListening({ autoSend: true });
 });
 $('#micButton').addEventListener('click', () => {
