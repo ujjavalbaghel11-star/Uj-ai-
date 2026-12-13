@@ -203,14 +203,14 @@ async function enterApp(user) {
   showApp(user);
   const health = await api('/api/health');
   voiceServerReady = Boolean(health.heygenTtsReady || health.kokoroTtsReady || health.voiceTtsReady);
-  const providerStatus = `Gemini: ${health.geminiReady ? 'Ready' : 'Key needed'} · ChatGPT: ${health.openaiReady ? 'Ready' : 'Key needed'} · Google Search: ${health.googleSearchReady ? 'Ready' : 'Unavailable'}`;
-  $('#connectionStatus').textContent = health.aiReady ? providerStatus : 'AI server key setup pending';
+  const providerStatus = `UJ Core: ${health.coreReady ? 'Online' : 'Unavailable'} · Gemini: ${health.geminiReady ? 'Ready' : 'Optional'} · ChatGPT: ${health.openaiReady ? 'Ready' : 'Optional'} · Google Search: ${health.googleSearchReady ? 'Ready' : 'Unavailable'}`;
+  $('#connectionStatus').textContent = health.coreReady ? providerStatus : 'UJ Core unavailable';
   const dashboardAi = $('#dashboardAiStatus');
   const dashboardVoice = $('#dashboardVoiceStatus');
-  if (dashboardAi) dashboardAi.textContent = health.aiReady ? `${health.geminiReady ? 'Gemini' : ''}${health.geminiReady && health.openaiReady ? ' + ' : ''}${health.openaiReady ? 'ChatGPT' : ''}${!health.geminiReady && !health.openaiReady ? 'AI connected' : ''}` : 'Needs setup';
+  if (dashboardAi) dashboardAi.textContent = health.coreReady ? `UJ Core${health.geminiReady ? ' + Gemini' : ''}${health.openaiReady ? ' + OpenAI' : ''}` : 'Needs setup';
   if (dashboardVoice) dashboardVoice.textContent = voiceOutput ? 'Enabled' : 'Muted';
   const dashboardSystem = $('#dashboardSystemStatus');
-  if (dashboardSystem) dashboardSystem.textContent = health.aiReady ? 'SYSTEM ONLINE' : 'AI SETUP NEEDED';
+  if (dashboardSystem) dashboardSystem.textContent = health.coreReady ? 'CORE ONLINE' : 'CORE OFFLINE';
   $('#googleLogin').hidden = !health.googleSignInAvailable;
   $('#passkeyLogin').hidden = !health.passkeysAvailable || !window.PublicKeyCredential;
   $('#addPasskey').hidden = !health.passkeysAvailable || !window.PublicKeyCredential;
