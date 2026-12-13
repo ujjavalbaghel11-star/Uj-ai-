@@ -177,7 +177,7 @@ async function request(route, options = {}) {
   assert.match(noProvider.data.error, /AI service/);
   const localChat = await request('/api/chats', { method: 'POST', body: { mode: 'personal' } });
   assert.equal(localChat.response.status, 201);
-  const localReply = await request('/api/chat', { method: 'POST', body: { chatId: localChat.data.chat.id, message: 'Namaste UJ', mode: 'personal' } });
+  const localReply = await request('/api/chat', { method: 'POST', body: { chatId: localChat.data.chat.id, message: 'Namaste', mode: 'personal' } });
   assert.equal(localReply.response.status, 200, JSON.stringify(localReply.data));
   assert.match(localReply.data.reply, /built-in core/i);
   const localMessages = await request(`/api/chats/${localChat.data.chat.id}/messages`);
