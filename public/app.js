@@ -533,9 +533,10 @@ async function speak(value) {
         return;
       } catch (error) {
         if (token !== speechQueueToken) return;
-        console.warn('[UJ AI] HeyGen TTS unavailable; device voice fallback is disabled for UJ mode.', error?.message || error);
-        setStatus('HeyGen voice service ने अभी audio नहीं दिया। Text reply फिर भी chat में उपलब्ध है।', 'error');
-        return;
+        console.warn('[UJ AI] HeyGen TTS unavailable; using device voice fallback.', error?.message || error);
+        setStatus('HeyGen voice अभी उपलब्ध नहीं है; फिलहाल फोन की Hindi voice इस्तेमाल हो रही है।', 'error');
+        // Continue into native/browser TTS below so UJ can still speak when
+        // HeyGen rejects a request (for example, account credits or quota).
       }
     }
     let nativeVoiceError = null;
