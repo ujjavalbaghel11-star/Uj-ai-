@@ -15,7 +15,7 @@ let voiceRestartTimer = null;
 let voiceRetryDelay = 500;
 let installPrompt = null;
 let refreshTimer = null;
-let kokoroVoiceReady = false;
+let voiceServerReady = false;
 let activeVoiceAudio = null;
 
 function setStatus(message, kind = 'muted') {
@@ -202,7 +202,7 @@ async function enterApp(user) {
   }
   showApp(user);
   const health = await api('/api/health');
-  kokoroVoiceReady = Boolean(health.kokoroTtsReady || health.voiceTtsReady);
+  voiceServerReady = Boolean(health.heygenTtsReady || health.kokoroTtsReady || health.voiceTtsReady);
   const providerStatus = `Gemini: ${health.geminiReady ? 'Ready' : 'Key needed'} · ChatGPT: ${health.openaiReady ? 'Ready' : 'Key needed'} · Google Search: ${health.googleSearchReady ? 'Ready' : 'Unavailable'}`;
   $('#connectionStatus').textContent = health.aiReady ? providerStatus : 'AI server key setup pending';
   const dashboardAi = $('#dashboardAiStatus');
@@ -516,9 +516,9 @@ async function speak(value) {
   const nativeTts = nativeSpeechPlugin();
   document.querySelectorAll('.uj-avatar, #dashboardAvatar').forEach(avatar => avatar.classList.add('speaking'));
   try {
-    // Prefer the self-hosted Kokoro voice when configured. No HeyGen request
-    // is made; a Kokoro outage simply falls through to the phone's own TTS.
-    if (kokoroVoiceReady) {
+    // Try configured server-side voice providers (HeyGen first for UJ, Kokoro fallback).
+    // If all providers fail, fall through to the phone's own TTS.
+    if (voiceServerReady) {
       try {
         const blob = await api('/api/voice/tts', {
           method: 'POST',
@@ -539,7 +539,7 @@ async function speak(value) {
         return;
       } catch (error) {
         if (token !== speechQueueToken) return;
-        console.warn('[UJ AI] Kokoro TTS unavailable; using device voice fallback.', error?.message || error);
+        console.warn('[UJ AI] Server TTS unavailable; using device voice fallback.', error?.message || error);
         setStatus('AI voice server unavailable; phone voice is being used.', 'error');
       }
     }
