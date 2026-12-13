@@ -348,7 +348,7 @@ function addTemporaryMessage(role, content, mode = currentMode) {
   const element = messageElement({ role, content, mode }, mode);
   area.append(element);
   area.scrollTop = area.scrollHeight;
-  return element.querySelector('div:last-child');
+  return element.lastElementChild;
 }
 async function sendMessage(text, { fromVoice = false } = {}) {
   const message = String(text || '').trim();
