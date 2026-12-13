@@ -904,7 +904,7 @@ function restoreSavedTheme() {
   } catch {}
 }
 $('[data-theme-preset]').forEach(button => button.addEventListener('click', () => applyThemePreset(button.dataset.themePreset)));
-$('#generateTheme').addEventListener('click', () => {
+$('#generateTheme')?.addEventListener('click', () => {
   const prompt = ($('#themePrompt').value || '').trim().toLowerCase();
   if (!prompt) { $('#themeStatus').textContent = 'पहले Theme का नाम या आइडिया लिखें।'; return; }
   const aliases = [
@@ -919,7 +919,7 @@ $('#generateTheme').addEventListener('click', () => {
   applyThemePreset(key, true);
   $('#themeStatus').textContent = match ? UJ_THEME_PRESETS[key].name + ' look लागू हुआ। AI image के लिए नीचे वाला image button इस्तेमाल करें।' : '“' + $('#themePrompt').value.trim() + '” के लिए Jarvis Blue visual theme लागू की।';
 });
-$('#themeImage').addEventListener('change', async event => {
+$('#themeImage')?.addEventListener('change', async event => {
   const file = event.target.files && event.target.files[0];
   if (!file) return;
   if (!/^image\/(png|jpeg|webp)$/.test(file.type) || file.size > 8 * 1024 * 1024) {
@@ -951,7 +951,7 @@ $('#themeImage').addEventListener('change', async event => {
     $('#themeStatus').textContent = error.message || 'Background लागू नहीं हो पाया।';
   } finally { event.target.value = ''; }
 });
-$('#generateThemeImage').addEventListener('click', async () => {
+$('#generateThemeImage')?.addEventListener('click', async () => {
   const prompt = ($('#themePrompt').value || '').trim();
   if (!prompt) { $('#themeStatus').textContent = 'पहले Theme का नाम या आइडिया लिखें।'; return; }
   const button = $('#generateThemeImage');
@@ -966,7 +966,7 @@ $('#generateThemeImage').addEventListener('click', async () => {
     $('#themeStatus').textContent = error.message || 'AI background अभी generate नहीं हो पाया। अपना image upload कर सकते हैं।';
   } finally { button.disabled = false; }
 });
-$('#resetTheme').addEventListener('click', () => {
+$('#resetTheme')?.addEventListener('click', () => {
   try { localStorage.removeItem(UJ_THEME_KEY); localStorage.removeItem(UJ_BACKGROUND_KEY); } catch {}
   $('#appShell').style.removeProperty('background-image');
   $('#appShell').style.removeProperty('--purple');
