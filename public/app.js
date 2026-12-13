@@ -383,7 +383,10 @@ async function sendMessage(text, { fromVoice = false } = {}) {
     userBubble = addTemporaryMessage('user', message);
     answerBubble = addTemporaryMessage('assistant', 'जवाब आ रहा है…');
     const data = await api('/api/chat', { method: 'POST', body: { chatId: currentChatId, message, mode: currentMode } });
+    if (typeof data.reply !== 'string' || !data.reply.trim()) throw new Error('AI server ने खाली जवाब दिया। दोबारा कोशिश करें।');
     answerBubble.textContent = data.reply;
+    const messageArea = $('#chatMessages');
+    if (messageArea) messageArea.scrollTop = messageArea.scrollHeight;
     if (input.value.trim() === message) {
       input.value = '';
       input.style.height = '42px';
@@ -531,7 +534,7 @@ async function speak(value) {
       } catch (error) {
         if (token !== speechQueueToken) return;
         console.warn('[UJ AI] HeyGen TTS unavailable; device voice fallback is disabled for UJ mode.', error?.message || error);
-        setStatus('UJ ki nayi HeyGen voice abhi generate nahi hui. Purani voice jaanbujhkar nahi chalayi gayi; text reply available hai.', 'error');
+        setStatus('HeyGen voice service ने अभी audio नहीं दिया। Text reply फिर भी chat में उपलब्ध है।', 'error');
         return;
       }
     }
