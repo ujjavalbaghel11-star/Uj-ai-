@@ -203,3 +203,39 @@
   .uj-dashboard { max-height: none !important; }
   .uj-hero { min-height: 208px; }
 }
+
+/* UJ/JARVIS portrait motion layer: subtle idle movement and clear speaking feedback. */
+.uj-hero-ring .dashboard-avatar{
+  transform-origin:50% 58%;
+  animation:uj-avatar-idle 5.2s ease-in-out infinite;
+  will-change:transform,filter;
+}
+.uj-hero-ring .dashboard-avatar.speaking,
+.uj-hero-ring .jarvis-avatar-fallback.speaking{
+  animation:uj-avatar-speaking .42s ease-in-out infinite alternate;
+  filter:brightness(1.12) saturate(1.12);
+}
+.uj-hero-ring .jarvis-avatar-fallback{
+  width:126px;height:126px;border-radius:50%;overflow:hidden;
+}
+.uj-hero-ring .jarvis-avatar-image{
+  width:200%!important;height:200%!important;
+}
+.uj-hero-ring:has(.dashboard-avatar.speaking),
+.uj-hero-ring:has(.jarvis-avatar-fallback.speaking){
+  box-shadow:0 0 0 7px #2d9bff28,0 0 0 15px #a14dff25,0 0 34px #26caff,inset 0 0 25px #704dff66;
+}
+@keyframes uj-avatar-idle{
+  0%,100%{transform:translateY(0) scale(1);filter:brightness(1)}
+  50%{transform:translateY(-2px) scale(1.012);filter:brightness(1.045)}
+}
+@keyframes uj-avatar-speaking{
+  from{transform:translateY(0) scale(1)}
+  to{transform:translateY(-1px) scale(1.035)}
+}
+@media(prefers-reduced-motion:reduce){
+  .uj-hero-ring .dashboard-avatar,
+  .uj-hero-ring .dashboard-avatar.speaking,
+  .uj-hero-ring .jarvis-avatar-fallback.speaking{animation:none!important}
+}
+
