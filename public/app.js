@@ -16,6 +16,7 @@ let voiceRetryDelay = 500;
 let installPrompt = null;
 let refreshTimer = null;
 let voiceServerReady = false;
+let voiceFallbackActive = false;
 let activeVoiceAudio = null;
 
 function setStatus(message, kind = 'muted') {
@@ -385,6 +386,7 @@ async function sendMessage(text, { fromVoice = false } = {}) {
     const data = await api('/api/chat', { method: 'POST', body: { chatId: currentChatId, message, mode: currentMode } });
     if (typeof data.reply !== 'string' || !data.reply.trim()) throw new Error('AI server ने खाली जवाब दिया। दोबारा कोशिश करें।');
     answerBubble.textContent = data.reply;
+    if (dashboardChatStatus) dashboardChatStatus.textContent = 'Active';
     const messageArea = $('#chatMessages');
     if (messageArea) messageArea.scrollTop = messageArea.scrollHeight;
     if (input.value.trim() === message) {
@@ -526,6 +528,7 @@ async function speak(value) {
           responseType: 'blob'
         });
         if (token !== speechQueueToken) return;
+        voiceFallbackActive = false;
         const audioUrl = URL.createObjectURL(blob);
         const audio = new Audio(audioUrl);
         activeVoiceAudio = audio;
@@ -540,7 +543,10 @@ async function speak(value) {
       } catch (error) {
         if (token !== speechQueueToken) return;
         console.warn('[UJ AI] Server TTS unavailable; using device voice fallback.', error?.message || error);
-        setStatus('AI voice server unavailable; phone voice is being used.', 'error');
+        voiceFallbackActive = true;
+        const dashboardVoice = $('#dashboardVoiceStatus');
+        if (dashboardVoice) dashboardVoice.textContent = 'Phone fallback';
+        setStatus('Custom UJ voice service unavailable; phone voice fallback is active.', 'muted');
       }
     }
     let nativeVoiceError = null;
@@ -613,7 +619,7 @@ function updateVoiceControls() {
   }
   $('#micButton').classList.toggle('voice-active', Boolean(activeRecognition) || voiceConversationActive);
   const dashboardVoice = $('#dashboardVoiceStatus');
-  if (dashboardVoice) dashboardVoice.textContent = voiceConversationActive ? 'Listening' : (voiceOutput ? 'Enabled' : 'Muted');
+  if (dashboardVoice) dashboardVoice.textContent = voiceConversationActive ? 'Listening' : (!voiceOutput ? 'Muted' : (voiceFallbackActive ? 'Phone fallback' : 'Enabled'));
 }
 function stopListening() {
   voiceConversationActive = false;
