@@ -379,19 +379,19 @@ async function askOpenAICompatible(baseUrl, apiKey, model, message, history, mod
 function askLocalCore(message) {
   const input = String(message || '').trim();
   if (!input) return null;
-  if (/^(hi|hello|hey|namaste|नमस्ते|नमस्कार|हाय|हेलो)[!.\\s]*$/i.test(input)) {
+  if (/^(hi|hello|hey|namaste|नमस्ते|नमस्कार|हाय|हेलो)[!.\s]*$/i.test(input)) {
     return 'Namaste! Main UJ AI ka built-in core hoon. Basic commands aur phone-side voice fallback bina external AI provider ke kaam kar sakte hain. Complex sawalon ke liye AI model connection chahiye.';
   }
-  if (/\\b(what can you do|help|commands|tum kya kar sakte ho|kya kar sakte ho|मदद|क्या कर सकते हो)\\b/i.test(input)) {
+  if (/\b(what can you do|help|commands|tum kya kar sakte ho|kya kar sakte ho|मदद|क्या कर सकते हो)\b/i.test(input)) {
     return 'Main basic offline commands chala sakta hoon: greeting, date/time aur simple calculations. Chat reasoning, live search, image generation aur advanced tasks ke liye configured AI/service connection zaroori hai.';
   }
-  if (/\\b(time|samay|समय|kitne baje)\\b/i.test(input)) {
+  if (/\b(time|samay|समय|kitne baje)\b/i.test(input)) {
     return 'Server ka current time: ' + new Intl.DateTimeFormat('en-IN', { dateStyle: 'medium', timeStyle: 'medium', timeZone: 'Asia/Kolkata' }).format(new Date()) + ' (India).';
   }
-  if (/\\b(date|today|aaj ki date|तारीख|आज की तारीख)\\b/i.test(input)) {
+  if (/\b(date|today|aaj ki date|तारीख|आज की तारीख)\b/i.test(input)) {
     return 'Aaj ki date: ' + new Intl.DateTimeFormat('hi-IN', { dateStyle: 'full', timeZone: 'Asia/Kolkata' }).format(new Date()) + '.';
   }
-  const math = input.match(/^\\s*(-?\\d+(?:\\.\\d+)?)\\s*([+*/%-])\\s*(-?\\d+(?:\\.\\d+)?)\\s*[=?]?\\s*$/);
+  const math = input.match(/^\s*(-?\d+(?:\.\d+)?)\s*([+*/%-])\s*(-?\d+(?:\.\d+)?)\s*[=?]?\s*$/);
   if (math) {
     const a = Number(math[1]), b = Number(math[3]), op = math[2];
     if (op === '/' && b === 0) return 'Zero se divide nahi kar sakte.';
