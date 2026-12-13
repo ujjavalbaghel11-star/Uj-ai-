@@ -239,3 +239,32 @@
   .uj-hero-ring .jarvis-avatar-fallback.speaking{animation:none!important}
 }
 
+/* Natural portrait motion for every UJ/JARVIS face, not only the dashboard hero. */
+.uj-avatar:not(.speaking),
+.dashboard-avatar:not(.speaking),
+.jarvis-avatar-fallback {
+  animation: uj-natural-idle 6.2s ease-in-out infinite;
+  transform-origin: 50% 55%;
+  will-change: transform;
+}
+.uj-avatar.speaking,
+.dashboard-avatar.speaking,
+.jarvis-message-frame .jarvis-message-avatar.speaking {
+  animation: uj-natural-speaking 1.15s ease-in-out infinite alternate;
+  transform-origin: 50% 58%;
+  will-change: transform;
+}
+@keyframes uj-natural-idle {
+  0%, 100% { transform: translate3d(0, 0, 0) rotate(-0.35deg) scale(1); }
+  28% { transform: translate3d(0, -2px, 0) rotate(0.25deg) scale(1.008); }
+  56% { transform: translate3d(0, -1px, 0) rotate(0.45deg) scale(1.012); }
+  78% { transform: translate3d(0, 1px, 0) rotate(-0.2deg) scale(1.004); }
+}
+@keyframes uj-natural-speaking {
+  from { transform: translate3d(0, 0, 0) scale(1) rotate(-0.25deg); }
+  to { transform: translate3d(0, -1.5px, 0) scale(1.035) rotate(0.25deg); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .uj-avatar, .dashboard-avatar, .jarvis-avatar-fallback,
+  .jarvis-message-frame .jarvis-message-avatar { animation: none !important; }
+}
