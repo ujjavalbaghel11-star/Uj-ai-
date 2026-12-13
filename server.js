@@ -26,7 +26,7 @@ loadEnv();
 // Optional self-hosted Kokoro TTS endpoint. No provider API key is required when the endpoint is privately hosted.
 const KOKORO_TTS_URL = String(process.env.KOKORO_TTS_URL || '').trim().replace(/\/+$/, '');
 const KOKORO_TTS_API_KEY = String(process.env.KOKORO_TTS_API_KEY || '').trim();
-const HEYGEN_API_KEY = String(process.env.HEYGEN_API_KEY || '').trim();
+const HEYGEN_API_KEY = String(process.env.HEYGEN_API_KEY || process.env.heyGen_api_key || '').trim();
 const HEYGEN_VOICE_ID = String(process.env.HEYGEN_VOICE_ID || '340b51495020491cb044f13998b5a719').trim();
 
 const PORT = Number(process.env.PORT || 3000);
