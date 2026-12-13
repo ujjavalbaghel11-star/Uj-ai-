@@ -70,6 +70,9 @@ async function request(route, options = {}) {
 
   const health = await request('/api/health');
   assert.equal(health.data.ok, true);
+  assert.equal(health.data.coreReady, true);
+  assert.equal(health.data.localCoreReady, true);
+  assert.equal(health.data.modelIndependent, false);
   assert.equal(health.data.aiReady, false);
   assert.equal(health.data.googleSignInAvailable, false);
   assert.equal(health.data.googleSearchReady, false);
@@ -172,6 +175,13 @@ async function request(route, options = {}) {
   const noProvider = await request('/api/chat', { method: 'POST', body: { chatId, message: 'Test message', mode: 'nursing' } });
   assert.equal(noProvider.response.status, 503);
   assert.match(noProvider.data.error, /AI service/);
+  const localChat = await request('/api/chats', { method: 'POST', body: { mode: 'personal' } });
+  assert.equal(localChat.response.status, 201);
+  const localReply = await request('/api/chat', { method: 'POST', body: { chatId: localChat.data.chat.id, message: 'Namaste UJ', mode: 'personal' } });
+  assert.equal(localReply.response.status, 200, JSON.stringify(localReply.data));
+  assert.match(localReply.data.reply, /built-in core/i);
+  const localMessages = await request(`/api/chats/${localChat.data.chat.id}/messages`);
+  assert.equal(localMessages.data.messages.length, 2, 'local core replies should persist in account history');
   const emptyMessages = await request(`/api/chats/${chatId}/messages`);
   assert.equal(emptyMessages.response.status, 200);
   assert.equal(emptyMessages.data.messages.length, 0, 'failed AI calls must not save a partial turn');
