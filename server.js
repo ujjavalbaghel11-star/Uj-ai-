@@ -462,7 +462,9 @@ async function handle(req, res) {
     if (req.method !== 'GET' && !originAllowed(req)) { json(res, 403, { error: 'Cross-site request blocked. Check that PUBLIC_ORIGIN exactly matches the deployed app URL, including https:// and the hostname.' }); return; }
     if (pathname === '/api/health' && req.method === 'GET') {
       const aiReady = Boolean(process.env.GEMINI_API_KEY || process.env.OPENAI_API_KEY || (process.env.META_API_KEY && process.env.META_BASE_URL && process.env.META_MODEL));
-      json(res, 200, { ok: true, app: 'UJ AI', version: '3.2.19', coreReady: true, localCoreReady: true, modelIndependent: false, aiReady, geminiReady: Boolean(process.env.GEMINI_API_KEY), openaiReady: Boolean(process.env.OPENAI_API_KEY), imageGenerationReady: Boolean(process.env.OPENAI_API_KEY), voiceTtsReady: Boolean(HEYGEN_API_KEY || KOKORO_TTS_URL), heygenTtsReady: Boolean(HEYGEN_API_KEY), kokoroTtsReady: Boolean(KOKORO_TTS_URL), passkeysAvailable: Boolean(webauthn), googleSignInAvailable: false, googleSearchReady: Boolean(process.env.GEMINI_API_KEY) });
+      const selfHostedImageReady = Boolean(process.env.UJ_IMAGE_API_BASE_URL && process.env.UJ_IMAGE_MODEL);
+      const externalImageReady = Boolean(process.env.OPENAI_API_KEY);
+      json(res, 200, { ok: true, app: 'UJ AI', version: '3.2.20', coreReady: true, localCoreReady: true, modelIndependent: false, aiReady, geminiReady: Boolean(process.env.GEMINI_API_KEY), openaiReady: Boolean(process.env.OPENAI_API_KEY), imageGenerationReady: selfHostedImageReady || externalImageReady, selfHostedImageReady, externalImageReady, voiceTtsReady: Boolean(HEYGEN_API_KEY || KOKORO_TTS_URL), heygenTtsReady: Boolean(HEYGEN_API_KEY), kokoroTtsReady: Boolean(KOKORO_TTS_URL), passkeysAvailable: Boolean(webauthn), googleSignInAvailable: false, googleSearchReady: Boolean(process.env.GEMINI_API_KEY) });
       return;
     }
     if (pathname === '/api/auth/google' && req.method === 'GET') {
@@ -474,38 +476,47 @@ async function handle(req, res) {
       if (!authRequired(res, session)) return;
       if (!csrfRequired(req, res, session)) return;
       if (!rateRequired(`theme-image:${session.userId}`, 3, 10 * 60_000, res)) return;
-      if (!process.env.OPENAI_API_KEY) {
-        json(res, 503, { error: 'AI Image Generation अभी configure नहीं है। Hosting के secure Environment Variables में OPENAI_API_KEY जोड़ना होगा।' });
+      const selfHostedBase = String(process.env.UJ_IMAGE_API_BASE_URL || '').trim().replace(/\/+$/, '');
+      const selfHostedModel = String(process.env.UJ_IMAGE_MODEL || '').trim();
+      const selfHostedConfigured = Boolean(selfHostedBase && selfHostedModel);
+      if (!selfHostedConfigured && !process.env.OPENAI_API_KEY) {
+        json(res, 503, { error: 'Photo model configure nahi hai. Self-hosted GPU runner ke liye UJ_IMAGE_API_BASE_URL aur UJ_IMAGE_MODEL set karein; paid fallback optional hai.' });
         return;
       }
       const body = await readJson(req);
       const idea = String(body.prompt ?? '').trim();
       if (!idea || idea.length > 500) { json(res, 400, { error: 'Theme का आइडिया 1–500 characters में लिखें।' }); return; }
       const prompt = `Create a polished, seamless-feeling atmospheric background image for a personal AI assistant mobile app. Theme concept: ${idea}. No text, no letters, no logos, no watermark, no interface elements. Keep the central area relatively calm for readable app panels. High-quality digital artwork, 1:1 composition.`;
+      const endpoint = selfHostedConfigured ? `${selfHostedBase}/images/generations` : 'https://api.openai.com/v1/images/generations';
+      const headers = { 'Content-Type': 'application/json' };
+      const imageKey = selfHostedConfigured ? String(process.env.UJ_IMAGE_API_KEY || '').trim() : String(process.env.OPENAI_API_KEY || '').trim();
+      if (imageKey) headers.Authorization = `Bearer ${imageKey}`;
       let upstream;
       try {
-        upstream = await fetch('https://api.openai.com/v1/images/generations', {
+        upstream = await fetch(endpoint, {
           method: 'POST',
-          headers: { Authorization: `Bearer ${process.env.OPENAI_API_KEY}`, 'Content-Type': 'application/json' },
-          body: JSON.stringify({ model: process.env.OPENAI_IMAGE_MODEL || 'gpt-image-1', prompt, size: '1024x1024', quality: 'medium', output_format: 'webp' }),
+          headers,
+          body: JSON.stringify(selfHostedConfigured
+            ? { model: selfHostedModel, prompt, size: '1024x1024', response_format: 'b64_json' }
+            : { model: process.env.OPENAI_IMAGE_MODEL || 'gpt-image-1', prompt, size: '1024x1024', quality: 'medium', output_format: 'webp' }),
           signal: AbortSignal.timeout(90_000)
         });
       } catch {
-        json(res, 503, { error: 'Image service से connection नहीं हो पाया। थोड़ी देर बाद कोशिश करें।' });
+        json(res, 503, { error: 'Image runner se connection nahi ho paya. GPU runner aur URL check karein.' });
         return;
       }
       const result = await upstream.json().catch(() => ({}));
       if (!upstream.ok) {
         console.error('[UJ AI image service]', upstream.status, result?.error?.type || 'upstream_error');
-        json(res, 503, { error: 'AI image अभी generate नहीं हो पाई। API key, billing और image model access जाँचें।' });
+        json(res, 503, { error: selfHostedConfigured ? 'Self-hosted photo model ne request reject ki. Runner logs aur model config check karein.' : 'AI image abhi generate nahi ho payi. API key aur image model access check karein.' });
         return;
       }
       const encoded = result?.data?.[0]?.b64_json;
-      if (typeof encoded !== 'string' || encoded.length > 8_000_000) {
-        json(res, 502, { error: 'Image service से valid image नहीं मिली। दोबारा कोशिश करें।' });
+      if (typeof encoded !== 'string' || encoded.length > 8_000_000 || !/^[A-Za-z0-9+/]+={0,2}$/.test(encoded)) {
+        json(res, 502, { error: 'Image runner se valid base64 image nahi mili. OpenAI-compatible b64_json response required hai.' });
         return;
       }
-      json(res, 200, { image: `data:image/webp;base64,${encoded}` });
+      json(res, 200, { image: `data:image/webp;base64,${encoded}`, imageProvider: selfHostedConfigured ? 'self-hosted' : 'external' });
       return;
     }
     if (pathname === '/api/auth/session' && req.method === 'GET') {
