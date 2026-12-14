@@ -209,7 +209,17 @@ async function enterApp(user) {
   const dashboardAi = $('#dashboardAiStatus');
   const dashboardVoice = $('#dashboardVoiceStatus');
   if (dashboardAi) dashboardAi.textContent = health.coreReady ? `UJ Core${health.geminiReady ? ' + Gemini' : ''}${health.openaiReady ? ' + OpenAI' : ''}` : 'Needs setup';
-  if (dashboardVoice) dashboardVoice.textContent = voiceOutput ? 'Enabled' : 'Muted';
+  if (dashboardVoice) dashboardVoice.textContent = voiceServerReady ? 'Custom voice configured' : 'Phone voice fallback';
+  const setAgentStatus = (id, ready, label) => {
+    const node = document.getElementById(id);
+    if (node) node.textContent = ready ? '● Connected' : label;
+  };
+  setAgentStatus('agentGeminiStatus', health.geminiReady, '○ Not configured');
+  setAgentStatus('agentOpenAIStatus', health.openaiReady, '○ Not configured');
+  setAgentStatus('agentMetaStatus', false, '○ Not connected');
+  setAgentStatus('agentClaudeStatus', false, '○ Not connected');
+  setAgentStatus('agentDeepSeekStatus', false, '○ Not connected');
+  setAgentStatus('agentGrokStatus', false, '○ Not connected');
   const dashboardSystem = $('#dashboardSystemStatus');
   if (dashboardSystem) dashboardSystem.textContent = health.coreReady ? 'CORE ONLINE' : 'CORE OFFLINE';
   $('#googleLogin').hidden = !health.googleSignInAvailable;
@@ -516,7 +526,7 @@ async function speak(value) {
   const token = ++speechQueueToken;
   const text = String(value).slice(0, 12000);
   const nativeTts = nativeSpeechPlugin();
-  document.querySelectorAll('.uj-avatar, #dashboardAvatar').forEach(avatar => avatar.classList.add('speaking'));
+  document.querySelectorAll('.uj-avatar, #dashboardAvatar, #jarvisAvatarFallback').forEach(avatar => avatar.classList.add('speaking'));
   try {
     // Try configured server-side voice providers (HeyGen first for UJ, Kokoro fallback).
     // If all providers fail, fall through to the phone's own TTS.
@@ -589,7 +599,7 @@ async function speak(value) {
     if (token === speechQueueToken) {
       pendingSpeechResolve = null;
       activeVoiceAudio = null;
-      document.querySelectorAll('.uj-avatar, #dashboardAvatar').forEach(avatar => avatar.classList.remove('speaking'));
+      document.querySelectorAll('.uj-avatar, #dashboardAvatar, #jarvisAvatarFallback').forEach(avatar => avatar.classList.remove('speaking'));
     }
   }
 }
@@ -606,6 +616,7 @@ function stopVoiceOutput() {
   const nativeTts = nativeSpeechPlugin();
   if (nativeTts?.stop) nativeTts.stop().catch(() => {});
   if (finish) finish();
+  document.querySelectorAll('.uj-avatar, #dashboardAvatar, #jarvisAvatarFallback').forEach(avatar => avatar.classList.remove('speaking'));
 }
 function updateVoiceControls() {
   $('#voiceToggle').textContent = voiceOutput ? '🔊 जवाब बोलें: On' : '🔇 जवाब बोलें: Off';
