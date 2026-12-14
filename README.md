@@ -54,6 +54,12 @@ If the WebAuthn package is not installed, email/password login and chat sync sti
 - Keep `.env` out of Git, public folders, ZIPs shared with others, and chat messages.
 - Configure backups, privacy/retention policy, monitoring and an account-recovery process before inviting other users.
 
+## Self-hosted photo model (optional)
+
+UJ AI can route its existing background-generation endpoint to a private OpenAI-compatible image runner. Configure `UJ_IMAGE_API_BASE_URL` (base URL, for example ending in `/v1`), `UJ_IMAGE_MODEL`, and optionally `UJ_IMAGE_API_KEY` in the host's secret settings. The runner must accept `POST /images/generations` and return an image in `data[0].b64_json`. When this self-hosted runner is configured, UJ AI uses it without silently falling back to the paid OpenAI image API. This is an adapter only: it does not deploy, download, or operate a GPU model. The runner's hardware, model, security, uptime and possible hosting cost remain separate requirements. Do not expose the runner publicly without authentication and network restrictions.
+
+The health endpoint reports `selfHostedImageReady` and `externalImageReady` as separate booleans; readiness means configuration is present, not that a live image has been generated successfully.
+
 ## AI provider fallback
 
 The backend silently tries configured providers in `UJ_AI_PROVIDER_ORDER` (default `gemini,openai,meta`). Gemini uses `GEMINI_MODEL` (default `gemini-2.5-flash`) and the Google Generative Language API. `GEMINI_API_BASE_URL` is an optional server-only override for a trusted compatible proxy or automated tests; normally leave it unset. The Meta option is a configurable OpenAI-compatible endpoint, not a claim that a Meta account has already been connected. Provider identity is not shown in the chat UI. Only the server reads provider keys.
