@@ -1,6 +1,6 @@
 # UJ AI Business & Wealth System
 
-Status: design specification; implementation is not yet complete.
+Status: starter UI implemented on `feat/uj-core-private-memory`; broader research, journal, and validation phases remain incomplete.
 Target branch: `feat/uj-core-private-memory`
 Product rule: research and planning may be prepared by UJ AI, but every consequential action requires explicit user approval.
 
@@ -84,4 +84,4 @@ Voice commands must never trigger real financial transactions.
 
 ## Current implementation status
 
-This file is a roadmap/specification only. It does not add a live market feed, financial advice engine, broker connection, real-money trading, or completed UI. Those must not be claimed as available until separately implemented and verified.
+The current branch includes a starter client-side UI in `public/business-wealth.js`, loaded by `public/index.html`. It provides a business estimate worksheet, budget arithmetic, an illustrative compound-growth calculator, and a session-only paper simulator with fictional balance and manually entered fictional prices. It does not persist the paper account, provide a trading journal, fetch live market data, generate market analysis/signals, connect to a broker, or support real-money trading. Dedicated module tests and manual Android-device validation are still outstanding. Do not claim those capabilities are available until separately implemented and verified.
