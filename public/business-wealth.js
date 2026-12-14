@@ -11,6 +11,7 @@
     .wealth-field{display:flex;flex-direction:column;gap:4px;font-size:10px;color:#c6d1e9}.wealth-field input,.wealth-field select,.wealth-field textarea{width:100%;min-width:0;border:1px solid #435273;border-radius:9px;padding:9px;background:#0d172b;color:#fff;font:inherit}
     .wealth-field textarea{min-height:68px;resize:vertical}.wealth-result{margin-top:10px;padding:11px;border:1px solid #425476;border-radius:11px;background:#0d172b;font-size:12px;white-space:pre-wrap;line-height:1.6}
     .wealth-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}.wealth-disclaimer{margin-top:12px;padding:9px;border-left:3px solid #d6a64a;background:#30281988;color:#f1d9a8;font-size:10px;line-height:1.5}
+    .wealth-journal{margin-top:12px;padding:10px;border:1px solid #425476;border-radius:11px;background:#101a30}.wealth-journal h3{margin:0 0 8px;font-size:13px}.wealth-journal-list{display:grid;gap:7px}.wealth-journal-entry{padding:8px;border-radius:8px;background:#1a2944;font-size:10px;line-height:1.5;color:#dce5fa}.wealth-journal-empty{font-size:10px;color:#aebbd6}
     @media(max-width:760px){.wealth-workspace{margin:9px 13px;padding:12px}.wealth-grid{grid-template-columns:1fr}}
   `;
   document.head.append(style);
@@ -71,6 +72,7 @@
       </div>
       <div class="wealth-actions"><button class="wealth-action" id="wealthPaperRun" type="button">Run paper simulation</button><button class="wealth-action" id="wealthPaperReset" type="button">Reset fictional account</button></div>
       <div class="wealth-result" id="wealthPaperResult" aria-live="polite">Fictional balance: ₹10,000.00. कोई असली पैसा नहीं।</div>
+      <div class="wealth-journal" aria-live="polite"><h3>Paper Trade Journal · Session only</h3><div class="wealth-journal-list" id="wealthPaperJournal"><div class="wealth-journal-empty">अभी कोई practice entry नहीं है।</div></div></div>
     </section>
     <div class="wealth-disclaimer">सुरक्षा: UJ AI इस module से असली ट्रेड, निवेश, पैसे का transfer या broker account action नहीं कर सकता। यह सीखने और planning के लिए है। किसी भी वास्तविक वित्तीय निर्णय में अभिभावक और योग्य, regulated professional की मदद लें।</div>
   `;
@@ -86,6 +88,18 @@
   const show = (id, text) => { const el=document.getElementById(id); if(el) el.textContent=text; };
   let paperBalance = 10000;
   const paperHoldings = new Map();
+  const paperJournal = [];
+  const renderPaperJournal = () => {
+    const list=document.getElementById('wealthPaperJournal');
+    if (!list) return;
+    list.replaceChildren();
+    if (!paperJournal.length) { const empty=document.createElement('div'); empty.className='wealth-journal-empty'; empty.textContent='अभी कोई practice entry नहीं है।'; list.append(empty); return; }
+    [...paperJournal].reverse().forEach(entry => {
+      const item=document.createElement('div'); item.className='wealth-journal-entry';
+      item.textContent=`${entry.at} · ${entry.action} ${entry.units} ${entry.asset} @ ${money(entry.price)} · fictional cash: ${money(entry.balance)}`;
+      list.append(item);
+    });
+  };
   let lastBusinessDraft = null;
   host.querySelectorAll('[data-wealth-tab]').forEach(tab => tab.addEventListener('click', () => {
     host.querySelectorAll('[data-wealth-tab]').forEach(item => item.setAttribute('aria-selected',String(item===tab)));
@@ -127,11 +141,14 @@
       if (units>held) { show('wealthPaperResult','इतनी fictional units आपके practice account में नहीं हैं।'); return; }
       paperBalance+=value; paperHoldings.set(asset,held-units);
     }
+    paperJournal.push({at:new Date().toLocaleString(),action:action.toUpperCase(),asset,units,price,balance:paperBalance});
+    if (paperJournal.length>50) paperJournal.shift();
+    renderPaperJournal();
     const lines=[...paperHoldings].filter(([,qty])=>qty>0).map(([name,qty])=>name+': '+qty+' units').join('\n')||'कोई holdings नहीं';
     show('wealthPaperResult',`PAPER ONLY — कोई असली order नहीं\nAction: ${action.toUpperCase()} ${units} × ${money(price)} (${asset})\nFictional cash balance: ${money(paperBalance)}\nPractice holdings:\n${lines}\n\nयह price आपने खुद भरा है; यह live market data नहीं है।`);
   });
   document.getElementById('wealthPaperReset').addEventListener('click', () => {
     if (!window.confirm('Fictional practice account reset करें?')) return;
-    paperBalance=10000; paperHoldings.clear(); show('wealthPaperResult','Fictional balance reset: ₹10,000.00. कोई असली पैसा नहीं।');
+    paperBalance=10000; paperHoldings.clear(); paperJournal.length=0; renderPaperJournal(); show('wealthPaperResult','Fictional balance reset: ₹10,000.00. कोई असली पैसा नहीं।');
   });
 })();
