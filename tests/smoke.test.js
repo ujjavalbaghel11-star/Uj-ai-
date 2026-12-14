@@ -107,6 +107,7 @@ async function request(route, options = {}) {
 
   const unauth = await request('/api/chats');
   assert.equal(unauth.response.status, 401);
+  assert.equal((await request('/api/memory')).response.status, 401, 'memory must require authentication');
 
   const crossOrigin = await request('/api/auth/register', {
     method: 'POST',
@@ -143,6 +144,21 @@ async function request(route, options = {}) {
   assert.equal(session.data.authenticated, true);
   assert.equal(session.data.user.email, 'tester@example.com');
   assert.ok(csrfToken.length > 10);
+
+  const memoryNoCsrf = await request('/api/memory/reply_style', { method: 'PUT', csrf: false, body: { value: 'Hindi and Hinglish' } });
+  assert.equal(memoryNoCsrf.response.status, 403);
+  const memorySaved = await request('/api/memory/reply_style', { method: 'PUT', body: { value: 'Hindi and Hinglish' } });
+  assert.equal(memorySaved.response.status, 200);
+  assert.equal(memorySaved.data.memory.key, 'reply_style');
+  const memoryList = await request('/api/memory');
+  assert.equal(memoryList.response.status, 200);
+  assert.equal(memoryList.data.memories.length, 1);
+  assert.equal(memoryList.data.memories[0].memory_value, 'Hindi and Hinglish');
+  const unsafeMemory = await request('/api/memory/private_note', { method: 'PUT', body: { value: 'my API key is secret' } });
+  assert.equal(unsafeMemory.response.status, 400);
+  const memoryDeleted = await request('/api/memory/reply_style', { method: 'DELETE', body: {} });
+  assert.equal(memoryDeleted.response.status, 200);
+  assert.equal((await request('/api/memory')).data.memories.length, 0);
 
   const pinInitial = await request('/api/auth/pin/status');
   assert.equal(pinInitial.response.status, 200);
