@@ -512,11 +512,24 @@ async function handle(req, res) {
         return;
       }
       const encoded = result?.data?.[0]?.b64_json;
-      if (typeof encoded !== 'string' || encoded.length > 8_000_000 || !/^[A-Za-z0-9+/]+={0,2}$/.test(encoded)) {
+      if (typeof encoded !== 'string' || encoded.length > 8_000_000 || encoded.length % 4 !== 0 || !/^[A-Za-z0-9+/]+={0,2}$/.test(encoded)) {
         json(res, 502, { error: 'Image runner se valid base64 image nahi mili. OpenAI-compatible b64_json response required hai.' });
         return;
       }
-      json(res, 200, { image: `data:image/webp;base64,${encoded}`, imageProvider: selfHostedConfigured ? 'self-hosted' : 'external' });
+      const imageBytes = Buffer.from(encoded, 'base64');
+      if (!imageBytes.length || imageBytes.toString('base64') !== encoded) {
+        json(res, 502, { error: 'Image runner se corrupt base64 image mili.' });
+        return;
+      }
+      let imageMime = '';
+      if (imageBytes.length >= 12 && imageBytes.toString('ascii', 0, 4) === 'RIFF' && imageBytes.toString('ascii', 8, 12) === 'WEBP') imageMime = 'image/webp';
+      else if (imageBytes.length >= 8 && imageBytes.subarray(0, 8).equals(Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]))) imageMime = 'image/png';
+      else if (imageBytes.length >= 3 && imageBytes[0] === 0xff && imageBytes[1] === 0xd8 && imageBytes[2] === 0xff) imageMime = 'image/jpeg';
+      if (!imageMime) {
+        json(res, 502, { error: 'Image runner ne unsupported ya invalid image format return kiya. PNG, JPEG, ya WebP required hai.' });
+        return;
+      }
+      json(res, 200, { image: `data:${imageMime};base64,${encoded}`, imageProvider: selfHostedConfigured ? 'self-hosted' : 'external' });
       return;
     }
     if (pathname === '/api/auth/session' && req.method === 'GET') {
