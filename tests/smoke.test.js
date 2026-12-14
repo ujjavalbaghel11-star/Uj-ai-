@@ -336,3 +336,77 @@ test('Google sign-in remains explicitly unavailable until OAuth is implemented',
   const start = await fetch(`${localBase}/api/auth/google`, { redirect: 'manual' });
   assert.equal(start.status, 503);
 });
+
+
+test('self-hosted image runner preserves the returned image MIME type', async t => {
+  const temp = fs.mkdtempSync(path.join(os.tmpdir(), 'ujai-image-test-'));
+  const pngBytes = Buffer.from([137, 80, 78, 71, 13, 10, 26, 10, 0, 0, 0, 0]);
+  const encodedPng = pngBytes.toString('base64');
+  const runner = http.createServer(async (req, res) => {
+    let raw = '';
+    for await (const chunk of req) raw += chunk.toString();
+    const body = JSON.parse(raw || '{}');
+    assert.equal(req.url, '/v1/images/generations');
+    assert.equal(body.model, 'test-image-model');
+    assert.equal(body.response_format, 'b64_json');
+    res.writeHead(200, { 'Content-Type': 'application/json' });
+    res.end(JSON.stringify({ data: [{ b64_json: encodedPng }] }));
+  });
+  await new Promise(resolve => runner.listen(0, '127.0.0.1', resolve));
+  const runnerPort = runner.address().port;
+  const port = await freePort();
+  const localBase = `http://127.0.0.1:${port}`;
+  const app = spawn(process.execPath, ['server.js'], {
+    cwd: ROOT,
+    env: {
+      PATH: process.env.PATH,
+      PORT: String(port),
+      NODE_ENV: 'test',
+      PUBLIC_ORIGIN: localBase,
+      DB_PATH: path.join(temp, 'image.sqlite'),
+      UJ_IMAGE_API_BASE_URL: `http://127.0.0.1:${runnerPort}/v1`,
+      UJ_IMAGE_MODEL: 'test-image-model'
+    },
+    stdio: ['ignore', 'pipe', 'pipe']
+  });
+  let logs = '';
+  app.stdout.on('data', chunk => { logs += chunk.toString(); });
+  app.stderr.on('data', chunk => { logs += chunk.toString(); });
+  t.after(async () => {
+    if (app.exitCode === null) app.kill('SIGTERM');
+    await new Promise(resolve => setTimeout(resolve, 100));
+    await new Promise(resolve => runner.close(resolve));
+    fs.rmSync(temp, { recursive: true, force: true });
+  });
+  let ready = false;
+  for (let i = 0; i < 60; i++) {
+    try { if ((await fetch(`${localBase}/api/health`)).ok) { ready = true; break; } } catch {}
+    await new Promise(resolve => setTimeout(resolve, 100));
+  }
+  assert.equal(ready, true, `server did not start. Logs: ${logs}`);
+  const health = await fetch(`${localBase}/api/health`).then(response => response.json());
+  assert.equal(health.selfHostedImageReady, true);
+  assert.equal(health.externalImageReady, false);
+
+  const registered = await fetch(`${localBase}/api/auth/register`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ email: 'image-test@example.com', password: 'Image-test-password-123' })
+  });
+  assert.equal(registered.status, 201);
+  const auth = await registered.json();
+  const sessionCookie = registered.headers.get('set-cookie').split(';')[0];
+  const generated = await fetch(`${localBase}/api/theme/generate-image`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      Cookie: sessionCookie,
+      'X-CSRF-Token': auth.csrfToken
+    },
+    body: JSON.stringify({ prompt: 'A calm blue galaxy' })
+  });
+  const image = await generated.json();
+  assert.equal(generated.status, 200, JSON.stringify(image));
+  assert.equal(image.imageProvider, 'self-hosted');
+  assert.equal(image.image, `data:image/png;base64,${encodedPng}`);
+});
