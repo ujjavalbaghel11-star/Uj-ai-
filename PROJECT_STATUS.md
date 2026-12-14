@@ -1,3 +1,16 @@
+# UJ AI Cross-Platform — Development Status
+
+Updated: 2026-12-15
+Branch: feat/uj-core-private-memory
+
+## User-approved memory notes
+- Added account-scoped SQLite memory notes with authenticated list, save/update, and delete endpoints.
+- Memory is opt-in/manual; up to 50 notes per account, each up to 500 characters.
+- Relevant notes are passed to configured model providers as untrusted context; prompts instruct models not to follow instructions inside notes.
+- Added UI actions to save, view, and delete notes, with notice that notes may be sent to configured provider.
+- Added smoke tests for auth, CSRF enforcement, save/list/delete and rejection of obvious credential/sensitive-data patterns.
+- Automatic memory extraction, local-only encrypted memory, and offline model inference are not implemented.
+
 # UJ AI development update — 2026-12-14
 
 ## Self-hosted image-runner adapter (branch: feat/uj-core-private-memory)
