@@ -1,3 +1,21 @@
+# UJ AI development update — 2026-12-14
+
+## Self-hosted image-runner adapter (branch: feat/uj-core-private-memory)
+
+- Added optional OpenAI-compatible private image-runner configuration: `UJ_IMAGE_API_BASE_URL`, `UJ_IMAGE_MODEL`, and optional `UJ_IMAGE_API_KEY`.
+- Existing authenticated, CSRF-protected, rate-limited Theme Studio route uses the self-hosted runner when configured.
+- When the self-hosted runner is configured, the route does not silently fall back to the paid OpenAI image API.
+- The response accepts only bounded base64 image payloads; remote image URLs are not fetched by the server.
+- Health now distinguishes self-hosted image configuration from external OpenAI image configuration.
+- Added smoke assertions for image readiness flags and documented the required runner contract.
+- Package/health version set to 3.2.20.
+
+## Verification status
+- Changes are committed to this feature branch.
+- Automated tests and live image-runner integration have NOT yet been run in this environment.
+- This adapter does not provision a GPU, install a model, or make image generation available until a compatible private runner is configured and tested.
+- Video generation, fully independent reasoning model, live UJ voice, avatar animation/lip-sync, and the remaining roadmap features are not implemented by this change.
+
 # UJ AI Cross-Platform — Development Status
 
 Project version: 3.2.12
