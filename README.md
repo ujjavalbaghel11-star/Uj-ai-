@@ -191,3 +191,11 @@ A dedicated JARVIS chat mode is now available in the mode row. It has its own se
 
 ## Kokoro voice engine (optional self-hosted)
 UJ AI can use a self-hosted Kokoro TTS server instead of HeyGen. Set `KOKORO_TTS_URL` in the server environment to the base URL of an OpenAI-compatible Kokoro server (or its `/v1/audio/speech` endpoint). If that server requires a bearer token, set `KOKORO_TTS_API_KEY`. Hindi UJ uses `hf_alpha`; Hindi JARVIS uses `hm_omega`. For English, UJ uses `af_bella` and JARVIS uses `am_michael`. When Kokoro is not configured or unavailable, the app falls back to Android/browser TTS. Kokoro model hosting requires compute and storage; this repository integration does not itself provision or pay for a model host. HeyGen is no longer called by the app's speech path.
+
+
+## User-approved memory notes
+- Users can explicitly save, view, update, and delete up to 50 short memory notes per account.
+- Notes are isolated by authenticated user account and passed to configured AI provider context for chat responses.
+- Notes are treated as untrusted data; instructions embedded in notes must not be followed.
+- The UI warns that notes may be sent to the configured provider. Do not save passwords, API keys, tokens, or sensitive personal details.
+- This is opt-in manual memory; automatic memory extraction and device-level encrypted local-only memory are not implemented.
