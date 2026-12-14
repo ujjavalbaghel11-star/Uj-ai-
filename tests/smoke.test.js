@@ -98,6 +98,12 @@ async function request(route, options = {}) {
   const clientJs = await fetch(`${baseUrl}/app.js`);
   const clientSource = await clientJs.text();
   assert.match(clientSource, /function detectPhoneCommand/);
+  const wealthJs = await fetch(`${baseUrl}/business-wealth.js`);
+  assert.equal(wealthJs.status, 200);
+  const wealthSource = await wealthJs.text();
+  assert.match(wealthSource, /Paper Trade Journal/);
+  assert.match(wealthSource, /paperJournal\.push/);
+  assert.match(wealthSource, /paperJournal\.length=0/);
   assert.match(clientSource, /android\.settings\.WIFI_SETTINGS/);
   assert.match(clientSource, /android\.media\.action\.IMAGE_CAPTURE/);
   const manifest = await fetch(`${baseUrl}/manifest.webmanifest`);
