@@ -478,6 +478,37 @@ document.addEventListener('click', event => {
   const suggestion = event.target.closest('[data-prompt]');
   if (suggestion) sendMessage(suggestion.dataset.prompt);
 });
+async function saveUserMemory() {
+  const key = String(window.prompt('Memory key (example: reply_style, project_name):') || '').trim().toLowerCase();
+  if (!key) return;
+  if (!/^[a-z0-9._-]{1,64}$/.test(key)) { setStatus('Memory key में केवल letters, numbers, dot, underscore और hyphen रखें।', 'error'); return; }
+  const value = String(window.prompt('कौन-सी सामान्य preference या project detail याद रखनी है?') || '').trim();
+  if (!value) return;
+  try {
+    await api(`/api/memory/${encodeURIComponent(key)}`, { method: 'PUT', body: { value } });
+    setStatus('Memory note सुरक्षित हो गया। यह note जवाब देते समय configured AI provider को context के रूप में भेजा जा सकता है।', 'success');
+  } catch (error) { setStatus(error.message, 'error'); }
+}
+async function viewUserMemory() {
+  try {
+    const data = await api('/api/memory');
+    const rows = data.memories || [];
+    window.alert(rows.length ? rows.map(item => `${item.memory_key}: ${item.memory_value}`).join('\\n\\n') : 'अभी कोई memory note save नहीं है।');
+  } catch (error) { setStatus(error.message, 'error'); }
+}
+async function deleteUserMemory() {
+  const key = String(window.prompt('जिस memory key को delete करना है, वह लिखें:') || '').trim().toLowerCase();
+  if (!key) return;
+  try {
+    await api(`/api/memory/${encodeURIComponent(key)}`, { method: 'DELETE', body: {} });
+    setStatus('Memory note delete हो गया।', 'success');
+  } catch (error) { setStatus(error.message, 'error'); }
+}
+$('[data-memory-action]').forEach(button => button.addEventListener('click', () => {
+  if (button.dataset.memoryAction === 'save') saveUserMemory();
+  if (button.dataset.memoryAction === 'view') viewUserMemory();
+  if (button.dataset.memoryAction === 'delete') deleteUserMemory();
+}));
 const SAFE_TEXT_EXTENSIONS = new Set(['txt','log','csv','json','html','css','js','py','md','xml','yaml','yml','conf','ini']);
 $('#attachButton').addEventListener('click', () => $('#fileInput').click());
 $('#fileInput').addEventListener('change', async event => {
