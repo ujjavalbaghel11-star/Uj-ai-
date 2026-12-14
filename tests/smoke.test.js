@@ -74,6 +74,9 @@ async function request(route, options = {}) {
   assert.equal(health.data.localCoreReady, true);
   assert.equal(health.data.modelIndependent, false);
   assert.equal(health.data.aiReady, false);
+  assert.equal(health.data.selfHostedImageReady, false);
+  assert.equal(health.data.externalImageReady, false);
+  assert.equal(health.data.imageGenerationReady, false);
   assert.equal(health.data.googleSignInAvailable, false);
   assert.equal(health.data.googleSearchReady, false);
   assert.equal(Object.hasOwn(health.data, 'providers'), false, 'provider identities should not be exposed');
