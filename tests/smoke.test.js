@@ -84,6 +84,8 @@ async function request(route, options = {}) {
   assert.equal(shell.status, 200);
   const shellHtml = await shell.text();
   assert.match(shellHtml, /UJ AI में स्वागत है/);
+  assert.match(shellHtml, /स्थायी sync के लिए shared persistent cloud storage जरूरी है/);
+  assert.doesNotMatch(shellHtml, /एक account से अपने chats को अलग-अलग devices पर sync करें/);
   assert.match(shellHtml, /data-mode=\"cybersecurity\"/);
   assert.match(shellHtml, /data-mode=\"jarvis\"/);
   assert.match(shellHtml, /id=\"attachButton\"/);
