@@ -94,6 +94,8 @@ async function request(route, options = {}) {
   assert.match(shellHtml, /data-phone-action="youtube"/);
   const clientJs = await fetch(`${baseUrl}/app.js`);
   const clientSource = await clientJs.text();
+  assert.match(clientSource, /दूसरे devices पर स्थायी sync के लिए shared persistent cloud storage जरूरी है/);
+  assert.doesNotMatch(clientSource, /एक account से अपने chats को अलग-अलग devices पर sync करें/);
   assert.match(clientSource, /function detectPhoneCommand/);
   assert.match(clientSource, /android\.settings\.WIFI_SETTINGS/);
   assert.match(clientSource, /android\.media\.action\.IMAGE_CAPTURE/);
