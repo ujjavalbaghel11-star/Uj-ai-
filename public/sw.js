@@ -1,4 +1,4 @@
-const CACHE_NAME = 'uj-ai-shell-v5-avatar-assets-1';
+const CACHE_NAME = 'uj-ai-shell-v6-memory-notes-1';
 const APP_SHELL = [
   '/',
   '/index.html',

@@ -1,5 +1,36 @@
 # UJ AI Cross-Platform — Development Status
 
+Updated: 2026-12-15
+Branch: feat/uj-core-private-memory
+
+## User-approved memory notes
+- Added account-scoped SQLite memory notes with authenticated list, save/update, and delete endpoints.
+- Memory is opt-in/manual; up to 50 notes per account, each up to 500 characters.
+- Relevant notes are passed to configured model providers as untrusted context; prompts instruct models not to follow instructions inside notes.
+- Added UI actions to save, view, and delete notes, with notice that notes may be sent to configured provider.
+- Added smoke tests for auth, CSRF enforcement, save/list/delete and rejection of obvious credential/sensitive-data patterns.
+- Automatic memory extraction, local-only encrypted memory, and offline model inference are not implemented.
+
+# UJ AI development update — 2026-12-14
+
+## Self-hosted image-runner adapter (branch: feat/uj-core-private-memory)
+
+- Added optional OpenAI-compatible private image-runner configuration: `UJ_IMAGE_API_BASE_URL`, `UJ_IMAGE_MODEL`, and optional `UJ_IMAGE_API_KEY`.
+- Existing authenticated, CSRF-protected, rate-limited Theme Studio route uses the self-hosted runner when configured.
+- When the self-hosted runner is configured, the route does not silently fall back to the paid OpenAI image API.
+- The response accepts only bounded base64 image payloads; remote image URLs are not fetched by the server.
+- Health now distinguishes self-hosted image configuration from external OpenAI image configuration.
+- Added smoke assertions for image readiness flags and documented the required runner contract.
+- Package/health version set to 3.2.20.
+
+## Verification status
+- Changes are committed to this feature branch.
+- Automated tests and live image-runner integration have NOT yet been run in this environment.
+- This adapter does not provision a GPU, install a model, or make image generation available until a compatible private runner is configured and tested.
+- Video generation, fully independent reasoning model, live UJ voice, avatar animation/lip-sync, and the remaining roadmap features are not implemented by this change.
+
+# UJ AI Cross-Platform — Development Status
+
 Project version: 3.2.12
 Updated: 2026-11-18
 
