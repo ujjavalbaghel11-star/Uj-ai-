@@ -108,6 +108,9 @@ async function request(route, options = {}) {
   assert.match(await manifest.text(), /"display": "standalone"/);
   assert.equal((await fetch(`${baseUrl}/icon-192.png`)).status, 200);
 
+  const securityUnauth = await request('/api/security/status');
+  assert.equal(securityUnauth.response.status, 401, 'security status must require an authenticated account');
+
   const unauth = await request('/api/chats');
   assert.equal(unauth.response.status, 401);
 
@@ -146,6 +149,13 @@ async function request(route, options = {}) {
   assert.equal(session.data.authenticated, true);
   assert.equal(session.data.user.email, 'tester@example.com');
   assert.ok(csrfToken.length > 10);
+
+  const securityStatus = await request('/api/security/status');
+  assert.equal(securityStatus.response.status, 200);
+  assert.equal(securityStatus.data.scope, 'UJ application self-check only; not an external penetration test');
+  assert.ok(securityStatus.data.checks.some(item => item.id === 'csrf' && item.status === 'enabled'));
+  assert.ok(securityStatus.data.checks.some(item => item.id === 'persistent-storage'));
+  assert.ok(Array.isArray(securityStatus.data.limitations));
 
   const pinInitial = await request('/api/auth/pin/status');
   assert.equal(pinInitial.response.status, 200);
