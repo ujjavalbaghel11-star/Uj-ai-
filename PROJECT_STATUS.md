@@ -1,3 +1,36 @@
+# UJ Personal AI Ecosystem — Baseline Audit Addendum
+Audit date: 2026-12-19
+Audit scope: GitHub repository metadata/files, latest main-branch commit and GitHub Actions result, and connected Render workspace/service configuration. No production configuration was changed.
+
+## Verified repository baseline
+- Default branch: main. Package metadata reports uj-ai-cross-platform v3.2.17 and Node.js >=22.13.0.
+- Latest main commit inspected: 3d7a3cb083be7b62c46e7a1d30a917b5557a2187 — “Add natural idle and speaking motion to UJ avatars” (2026-12-13).
+- GitHub Actions run 49473074317 for that commit completed successfully. Its steps include project syntax checks, automated tests, Android SDK setup, Capacitor sync, debug APK build and artifact upload.
+- The run uploaded artifact uj-ai-debug-apk (about 5.9 MB), created 2026-12-15, currently marked unexpired. This proves CI produced a debug APK; it does not prove installation or successful behavior on the user's phone.
+- The current PROJECT_STATUS document's header still says v3.2.12 / 2026-11-18, which is stale relative to package.json v3.2.17. README's title also references v3.2.12. Reconcile these documents after checking the intervening release notes rather than assuming all old notes describe current main.
+
+## Verified Render configuration
+- The connected workspace contains two web services linked to the same GitHub repository and main branch:
+  - Uj-ai--1 — https://uj-ai-1.onrender.com
+  - Uj-ai- — https://uj-ai.onrender.com
+- Both service configurations report Docker runtime, Oregon region, free plan, and automatic deployment on commits.
+- The latest visible Render build/deploy events for both services are successful and reference commit 3d7a3cb083be7b62c46e7a1d30a917b5557a2187 (2026-12-13).
+- Having two services linked to the same repository/branch creates ambiguity about which URL is canonical. Do not delete, suspend, or reconfigure either service until the owner confirms which one is used.
+- A live /api/health request could not be verified in this audit environment. Therefore service configuration and successful deploy events must not be described as proof of current runtime health.
+
+## Known implementation boundaries from repository documentation/code
+- The application has a Node.js server, PWA client, account/session protections, SQLite-backed chat history, provider adapters, and a Capacitor Android project.
+- Repository documentation says Google Search grounding is Gemini-side and does not enable Google Account, Gmail, Drive, or Calendar OAuth. Those integrations remain separate work.
+- Voice, passkey, external provider, persistent database, and phone behavior require live configuration/device verification before being labelled production-ready.
+
+## Phase 0 remaining checks
+1. Reconcile stale README/PROJECT_STATUS version labels and release notes.
+2. Inspect database persistence/backup configuration for both Render services without exposing secret values.
+3. Confirm with the owner which Render URL is canonical before changing deployment wiring.
+4. Verify health endpoint and configured provider readiness through an authorized live request.
+5. Test chat history, memory behavior, selected voice, microphone, avatar/background and APK installation on the target Android phone.
+6. Keep all code changes on the ecosystem feature branch until regression checks pass; obtain explicit approval before merging/deploying to main.
+
 # UJ AI Cross-Platform — Development Status
 
 Project version: 3.2.12
