@@ -333,3 +333,93 @@ test('Google sign-in remains explicitly unavailable until OAuth is implemented',
   const start = await fetch(`${localBase}/api/auth/google`, { redirect: 'manual' });
   assert.equal(start.status, 503);
 });
+
+test('SQLite account and chat history survive a server process restart when the same DB file is reused', async t => {
+  const temp = fs.mkdtempSync(path.join(os.tmpdir(), 'ujai-restart-test-'));
+  const dbFile = path.join(temp, 'persistent.sqlite');
+  let port = await freePort();
+  let base = `http://127.0.0.1:${port}`;
+  let app;
+  let logs = '';
+  let cookie = '';
+  let csrf = '';
+
+  async function startServer() {
+    app = spawn(process.execPath, ['server.js'], {
+      cwd: ROOT,
+      env: { PATH: process.env.PATH, PORT: String(port), NODE_ENV: 'test', DB_PATH: dbFile, PUBLIC_ORIGIN: base },
+      stdio: ['ignore', 'pipe', 'pipe']
+    });
+    app.stdout.on('data', chunk => { logs += chunk.toString(); });
+    app.stderr.on('data', chunk => { logs += chunk.toString(); });
+    let ready = false;
+    for (let i = 0; i < 80; i++) {
+      try {
+        const response = await fetch(`${base}/api/health`);
+        if (response.ok) { ready = true; break; }
+      } catch {}
+      await new Promise(resolve => setTimeout(resolve, 100));
+    }
+    assert.equal(ready, true, `server did not start. Logs: ${logs}`);
+  }
+  async function stopServer() {
+    if (!app || app.exitCode !== null) return;
+    app.kill('SIGTERM');
+    await new Promise(resolve => {
+      if (app.exitCode !== null) return resolve();
+      app.once('exit', resolve);
+      setTimeout(resolve, 3000);
+    });
+  }
+  async function call(route, options = {}) {
+    const headers = { ...(options.headers || {}) };
+    if (cookie) headers.Cookie = cookie;
+    if (options.body !== undefined) headers['Content-Type'] = 'application/json';
+    if (csrf && options.method && options.method !== 'GET') headers['X-CSRF-Token'] = csrf;
+    const response = await fetch(`${base}${route}`, {
+      method: options.method || 'GET', headers,
+      body: options.body === undefined ? undefined : JSON.stringify(options.body)
+    });
+    const data = await response.json().catch(() => ({}));
+    const setCookie = response.headers.get('set-cookie');
+    if (setCookie) cookie = setCookie.split(';')[0];
+    if (data.csrfToken) csrf = data.csrfToken;
+    return { response, data };
+  }
+
+  t.after(async () => {
+    await stopServer();
+    fs.rmSync(temp, { recursive: true, force: true });
+  });
+
+  await startServer();
+  const registered = await call('/api/auth/register', {
+    method: 'POST',
+    body: { email: 'restart@example.com', password: 'Restart-test-password-123' }
+  });
+  assert.equal(registered.response.status, 201, JSON.stringify(registered.data));
+  const created = await call('/api/chats', { method: 'POST', body: { mode: 'personal' } });
+  assert.equal(created.response.status, 201, JSON.stringify(created.data));
+  const chatId = created.data.chat.id;
+  const sent = await call('/api/chat', { method: 'POST', body: { chatId, message: 'Persist this message', mode: 'personal' } });
+  assert.equal(sent.response.status, 200, JSON.stringify(sent.data));
+  const beforeRestart = await call(`/api/chats/${chatId}/messages`);
+  assert.equal(beforeRestart.data.messages.length, 2);
+
+  await stopServer();
+  cookie = '';
+  csrf = '';
+  port = await freePort();
+  base = `http://127.0.0.1:${port}`;
+  await startServer();
+
+  const signedIn = await call('/api/auth/login', {
+    method: 'POST',
+    body: { email: 'restart@example.com', password: 'Restart-test-password-123' }
+  });
+  assert.equal(signedIn.response.status, 200, JSON.stringify(signedIn.data));
+  const restored = await call(`/api/chats/${chatId}/messages`);
+  assert.equal(restored.response.status, 200, JSON.stringify(restored.data));
+  assert.equal(restored.data.messages.length, 2, 'messages should survive a process restart using the same SQLite file');
+  assert.equal(restored.data.messages[0].content, 'Persist this message');
+});
