@@ -1010,6 +1010,40 @@ $('#resetTheme')?.addEventListener('click', () => {
 });
 restoreSavedTheme();
 
+async function refreshSecurityStatus() {
+  const summary = $('#securitySummary');
+  const checks = $('#securityChecks');
+  const button = $('#refreshSecurity');
+  if (!summary || !checks || !button) return;
+  button.disabled = true;
+  summary.textContent = 'UJ की सुरक्षा configuration जाँची जा रही है…';
+  checks.replaceChildren();
+  try {
+    const result = await api('/api/security/status');
+    summary.textContent = 'जाँच पूरी · ' + new Date(result.generatedAt).toLocaleString();
+    for (const item of result.checks || []) {
+      const row = document.createElement('div');
+      row.className = 'security-check';
+      const title = document.createElement('strong');
+      title.textContent = item.label;
+      const status = document.createElement('span');
+      status.className = 'security-state';
+      status.textContent = item.status.replaceAll('_', ' ');
+      const detail = document.createElement('p');
+      detail.textContent = item.detail;
+      row.append(title, status, detail);
+      checks.append(row);
+    }
+    const note = $('#securityNote');
+    if (note) note.textContent = (result.limitations || []).join(' ');
+  } catch (error) {
+    summary.textContent = error.message || 'Security status अभी उपलब्ध नहीं है।';
+  } finally {
+    button.disabled = false;
+  }
+}
+$('#refreshSecurity')?.addEventListener('click', refreshSecurityStatus);
+
 async function bootstrap() {
   const googleAuthResult = new URLSearchParams(location.search).get('google_auth');
   if (googleAuthResult) history.replaceState(null, '', location.pathname);
