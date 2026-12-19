@@ -101,3 +101,11 @@ A feature is not complete merely because a button or route exists. It must have:
 ## Immediate next action
 
 Complete Phase 0 against the current `main` branch before broad refactoring. Do not overwrite the existing app or claim that this roadmap means the ecosystem is already implemented.
+
+
+## Phase 1 — UJ Cyber Defense foundation (feature branch)
+- Added an authenticated, rate-limited `GET /api/security/status` self-check endpoint.
+- The endpoint reports application-level protections (HttpOnly sessions, CSRF, origin checks, route rate limits, browser security headers), whether HTTPS was detected, and whether the configured SQLite path points at the expected persistent mount.
+- It explicitly labels the persistent mount as unverified until the hosting provider's disk attachment is checked.
+- It does not scan third-party accounts/devices, exploit targets, retaliate, or claim the system is unhackable.
+- Regression coverage verifies the endpoint is account-protected and returns its defensive-only scope/limitations.
