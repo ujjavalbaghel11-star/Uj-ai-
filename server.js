@@ -466,6 +466,29 @@ async function handle(req, res) {
       json(res, 200, { ok: true, app: 'UJ AI', version: APP_VERSION, coreReady: true, localCoreReady: true, modelIndependent: false, aiReady, geminiReady: Boolean(process.env.GEMINI_API_KEY), openaiReady: Boolean(process.env.OPENAI_API_KEY), imageGenerationReady: Boolean(process.env.OPENAI_API_KEY), voiceTtsReady: Boolean(HEYGEN_API_KEY || KOKORO_TTS_URL), heygenTtsReady: Boolean(HEYGEN_API_KEY), kokoroTtsReady: Boolean(KOKORO_TTS_URL), passkeysAvailable: Boolean(webauthn), googleSignInAvailable: false, googleSearchReady: Boolean(process.env.GEMINI_API_KEY) });
       return;
     }
+    if (pathname === '/api/security/status' && req.method === 'GET') {
+      const session = getSession(req);
+      if (!authRequired(res, session)) return;
+      if (!rateRequired(`security-status:${session.userId}`, 30, 60_000, res)) return;
+      const production = NODE_ENV === 'production';
+      const secureTransport = production || req.headers['x-forwarded-proto'] === 'https';
+      const durableDbConfigured = DB_PATH.startsWith('/var/data/');
+      json(res, 200, {
+        generatedAt: nowIso(),
+        scope: 'UJ application self-check only; not an external penetration test',
+        checks: [
+          { id: 'session-cookie', label: 'HttpOnly session cookies', status: 'enabled', detail: 'Session tokens are stored in HttpOnly cookies.' },
+          { id: 'csrf', label: 'CSRF validation', status: 'enabled', detail: 'State-changing authenticated requests require a CSRF token.' },
+          { id: 'origin', label: 'Cross-origin request checks', status: 'enabled', detail: 'API requests validate browser/native origins.' },
+          { id: 'rate-limit', label: 'Request rate limits', status: 'enabled', detail: 'Sensitive routes use server-side rate limits.' },
+          { id: 'security-headers', label: 'Browser security headers', status: 'enabled', detail: 'CSP, frame, MIME and referrer protections are sent.' },
+          { id: 'https', label: 'HTTPS transport', status: secureTransport ? 'enabled' : 'review', detail: secureTransport ? 'Production/forwarded HTTPS detected.' : 'HTTPS was not confirmed for this request.' },
+          { id: 'persistent-storage', label: 'Persistent database mount', status: durableDbConfigured ? 'configured_unverified' : 'review', detail: durableDbConfigured ? 'DB_PATH points to the expected persistent mount; actual disk attachment still needs host verification.' : 'Database path is not the expected /var/data persistent mount.' }
+        ],
+        limitations: ['This checks UJ application configuration only.', 'It does not scan other accounts, devices or networks.', 'It cannot guarantee that UJ is unhackable.', 'Host disk attachment, backups and live deployment settings require separate verification.']
+      });
+      return;
+    }
     if (pathname === '/api/auth/google' && req.method === 'GET') {
       json(res, 503, { error: 'Google sign-in अभी इस build में उपलब्ध नहीं है। Email और password से sign in करें।' });
       return;
