@@ -11,6 +11,7 @@ import crypto from 'node:crypto';
 import { DatabaseSync } from 'node:sqlite';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const APP_VERSION = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8')).version;
 let child;
 let baseUrl;
 let cookie = '';
@@ -70,6 +71,7 @@ async function request(route, options = {}) {
 
   const health = await request('/api/health');
   assert.equal(health.data.ok, true);
+  assert.equal(health.data.version, APP_VERSION, 'health version must match package.json');
   assert.equal(health.data.coreReady, true);
   assert.equal(health.data.localCoreReady, true);
   assert.equal(health.data.modelIndependent, false);
