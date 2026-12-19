@@ -268,3 +268,16 @@
   .uj-avatar, .dashboard-avatar, .jarvis-avatar-fallback,
   .jarvis-message-frame .jarvis-message-avatar { animation: none !important; }
 }
+
+
+/* UJ Personal AI Ecosystem — defensive Security Center */
+.security-center{margin:18px 0;padding:18px;border:1px solid #397bd866;background:linear-gradient(135deg,#0c1830dd,#17112ddd)}
+.security-intro,.security-note{color:var(--muted,#aab6ce);font-size:13px;line-height:1.55}
+.security-summary{margin:12px 0;padding:10px 12px;border-radius:10px;background:#132746;color:#d9eaff;font-size:13px}
+.security-checks{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:9px}
+.security-check{padding:11px;border:1px solid #34527b88;border-radius:10px;background:#09152acc;min-width:0}
+.security-check strong{display:block;font-size:13px;color:#eaf3ff}
+.security-check p{margin:7px 0 0;color:#aab8ce;font-size:12px;line-height:1.45}
+.security-state{display:inline-block;margin-top:6px;padding:3px 7px;border-radius:6px;background:#173b35;color:#9af0ca;font-size:11px;text-transform:uppercase}
+.security-refresh{margin-top:12px;padding:10px 15px;border:1px solid #438fe8;border-radius:9px;background:#14345c;color:#fff;font-weight:600}
+.security-refresh:disabled{opacity:.55}
