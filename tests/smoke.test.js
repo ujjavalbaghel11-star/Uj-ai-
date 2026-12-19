@@ -94,6 +94,10 @@ async function request(route, options = {}) {
   assert.match(shellHtml, /id="email" name="email" type="email" autocomplete="username" required maxlength="254" placeholder="you@example.com"/);
   assert.match(shellHtml, /id="forgotPassword" class="text-button forgot-password" type="button" hidden/);
   assert.match(shellHtml, /data-phone-action="youtube"/);
+  const appConfig = await fetch(`${baseUrl}/app-config.js`);
+  assert.equal(appConfig.status, 200);
+  assert.match(await appConfig.text(), /https:\/\/uj-ai\.onrender\.com/);
+
   const clientJs = await fetch(`${baseUrl}/app.js`);
   const clientSource = await clientJs.text();
   assert.match(clientSource, /function detectPhoneCommand/);
