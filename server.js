@@ -419,16 +419,18 @@ async function askAI(message, history, mode, memoryContext = '') {
   const available = {
     local: Boolean(localBase && localModel),
     gemini: Boolean(process.env.GEMINI_API_KEY),
+    groq: Boolean(process.env.GROQ_API_KEY),
     openai: Boolean(process.env.OPENAI_API_KEY),
     meta: Boolean(process.env.META_API_KEY && process.env.META_BASE_URL && process.env.META_MODEL)
   };
   const providers = {
     local: () => askOpenAICompatible(localBase, process.env.UJ_LOCAL_MODEL_API_KEY || 'local', localModel, message, history, mode, memoryContext),
     gemini: () => askGemini(message, history, mode, memoryContext),
+    groq: () => askOpenAICompatible('https://api.groq.com/openai/v1', process.env.GROQ_API_KEY, process.env.GROQ_MODEL || 'openai/gpt-oss-20b', message, history, mode, memoryContext),
     openai: () => askOpenAICompatible('https://api.openai.com/v1', process.env.OPENAI_API_KEY, process.env.OPENAI_MODEL || 'gpt-4o-mini', message, history, mode, memoryContext),
     meta: () => askOpenAICompatible(process.env.META_BASE_URL, process.env.META_API_KEY, process.env.META_MODEL, message, history, mode, memoryContext)
   };
-  const order = String(process.env.UJ_AI_PROVIDER_ORDER || 'local').split(',').map(x => x.trim().toLowerCase()).filter(x => Object.hasOwn(providers, x) && available[x]);
+  const order = String(process.env.UJ_AI_PROVIDER_ORDER || 'gemini,groq,local').split(',').map(x => x.trim().toLowerCase()).filter(x => Object.hasOwn(providers, x) && available[x]);
   for (const name of order) {
     try { return await providers[name](); }
     catch (error) { console.error(`[UJ AI provider ${name}] request failed (${String(error.message).slice(0, 80)})`); }
@@ -472,10 +474,10 @@ async function handle(req, res) {
     if (req.method !== 'GET' && !originAllowed(req)) { json(res, 403, { error: 'Cross-site request blocked. Check that PUBLIC_ORIGIN exactly matches the deployed app URL, including https:// and the hostname.' }); return; }
     if (pathname === '/api/health' && req.method === 'GET') {
       const selfHostedModelConfigured = Boolean(String(process.env.UJ_LOCAL_MODEL_BASE_URL || '').trim() && String(process.env.UJ_LOCAL_MODEL_NAME || '').trim());
-      const aiReady = selfHostedModelConfigured || Boolean(process.env.GEMINI_API_KEY || process.env.OPENAI_API_KEY || (process.env.META_API_KEY && process.env.META_BASE_URL && process.env.META_MODEL));
+      const aiReady = selfHostedModelConfigured || Boolean(process.env.GEMINI_API_KEY || process.env.GROQ_API_KEY || process.env.OPENAI_API_KEY || (process.env.META_API_KEY && process.env.META_BASE_URL && process.env.META_MODEL));
       const selfHostedImageReady = Boolean(process.env.UJ_IMAGE_API_BASE_URL && process.env.UJ_IMAGE_MODEL);
       const externalImageReady = Boolean(process.env.OPENAI_API_KEY);
-      json(res, 200, { ok: true, app: 'UJ AI', version: '3.2.21', coreReady: true, localCoreReady: true, modelIndependent: selfHostedModelConfigured, selfHostedModelConfigured, aiReady, geminiReady: Boolean(process.env.GEMINI_API_KEY), openaiReady: Boolean(process.env.OPENAI_API_KEY), imageGenerationReady: selfHostedImageReady || externalImageReady, selfHostedImageReady, externalImageReady, voiceTtsReady: Boolean(HEYGEN_API_KEY || KOKORO_TTS_URL), heygenTtsReady: Boolean(HEYGEN_API_KEY), kokoroTtsReady: Boolean(KOKORO_TTS_URL), passkeysAvailable: Boolean(webauthn), googleSignInAvailable: false, googleSearchReady: Boolean(process.env.GEMINI_API_KEY) });
+      json(res, 200, { ok: true, app: 'UJ AI', version: '3.2.21', coreReady: true, localCoreReady: true, modelIndependent: selfHostedModelConfigured, selfHostedModelConfigured, aiReady, geminiReady: Boolean(process.env.GEMINI_API_KEY), groqReady: Boolean(process.env.GROQ_API_KEY), openaiReady: Boolean(process.env.OPENAI_API_KEY), imageGenerationReady: selfHostedImageReady || externalImageReady, selfHostedImageReady, externalImageReady, voiceTtsReady: Boolean(HEYGEN_API_KEY || KOKORO_TTS_URL), heygenTtsReady: Boolean(HEYGEN_API_KEY), kokoroTtsReady: Boolean(KOKORO_TTS_URL), passkeysAvailable: Boolean(webauthn), googleSignInAvailable: false, googleSearchReady: Boolean(process.env.GEMINI_API_KEY) });
       return;
     }
     if (pathname === '/api/auth/google' && req.method === 'GET') {
