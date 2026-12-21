@@ -260,10 +260,10 @@ test('configured server-side provider replies are persisted and available to a s
       PORT: String(port),
       NODE_ENV: 'test',
       DB_PATH: dbFile,
-      META_API_KEY: 'test-only-key',
-      META_BASE_URL: `http://127.0.0.1:${providerPort}/v1`,
-      META_MODEL: 'mock-model',
-      UJ_AI_PROVIDER_ORDER: 'meta'
+      GROQ_API_KEY: 'test-only-key',
+      GROQ_MODEL: 'mock-model',
+      UJ_AI_PROVIDER_ORDER: 'groq'
+
     },
     stdio: ['ignore', 'pipe', 'pipe']
   });
