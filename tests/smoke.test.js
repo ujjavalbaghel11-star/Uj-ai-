@@ -79,6 +79,10 @@ async function request(route, options = {}) {
   assert.equal(health.data.imageGenerationReady, false);
   assert.equal(health.data.googleSignInAvailable, false);
   assert.equal(health.data.googleSearchReady, false);
+  assert.equal(health.data.deepseekReady, false);
+  assert.equal(health.data.qwenReady, false);
+  assert.equal(health.data.kimiReady, false);
+  assert.equal(health.data.perplexityReady, false);
   assert.equal(Object.hasOwn(health.data, 'providers'), false, 'provider identities should not be exposed');
   const unavailableGoogleLogin = await request('/api/auth/google');
   assert.equal(unavailableGoogleLogin.response.status, 503);
