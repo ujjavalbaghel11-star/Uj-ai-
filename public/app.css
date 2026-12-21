@@ -268,3 +268,7 @@
   .uj-avatar, .dashboard-avatar, .jarvis-avatar-fallback,
   .jarvis-message-frame .jarvis-message-avatar { animation: none !important; }
 }
+
+/* Avatar portrait-fit regression guard: later dashboard rules must not zoom/crop either face. */
+.uj-hero-ring .dashboard-avatar{object-fit:contain!important;object-position:center center!important}
+.uj-hero-ring .jarvis-avatar-image{width:100%!important;height:100%!important;max-width:100%!important;max-height:100%!important;object-fit:contain!important;object-position:center center!important;left:0!important;top:0!important}

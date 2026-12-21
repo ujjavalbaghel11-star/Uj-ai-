@@ -116,11 +116,11 @@
           </div>
           <section class="uj-panel agent-panel">
             <div class="uj-panel-title">♧ AGENT TOWN <small>— Multi AI Agents</small><b class="active-pill">● Active</b></div>
-            <div class="agent-grid"><div><strong>G</strong><span>Gemini</span><small>● Available</small></div><div><strong>◎</strong><span>ChatGPT</span><small>● Available</small></div><div><strong>✳</strong><span>Claude</span><small>● Connected status not verified</small></div><div><strong>∞</strong><span>Meta AI</span><small>● Connected status not verified</small></div><div><strong>◈</strong><span>DeepSeek</span><small>● Connected status not verified</small></div><div><strong>𝕏</strong><span>Grok</span><small>● Connected status not verified</small></div></div>
+            <div class="agent-grid"><div><strong>G</strong><span>Gemini</span><small id="agentGeminiStatus">Checking…</small></div><div><strong>◎</strong><span>ChatGPT</span><small id="agentOpenAIStatus">Checking…</small></div><div><strong>✳</strong><span>Claude</span><small id="agentClaudeStatus">Not connected</small></div><div><strong>∞</strong><span>Meta AI</span><small id="agentMetaStatus">Not connected</small></div><div><strong>◈</strong><span>DeepSeek</span><small id="agentDeepSeekStatus">Not connected</small></div><div><strong>𝕏</strong><span>Grok</span><small id="agentGrokStatus">Not connected</small></div></div>
           </section>
           <div class="uj-bottom-panels">
             <section class="uj-panel system-panel"><div class="uj-panel-title">▦ SYSTEM DASHBOARD</div><div class="system-metrics"><div><span>AI</span><strong id="dashboardAiStatus">Checking…</strong></div><div><span>VOICE</span><strong id="dashboardVoiceStatus">Ready</strong></div><div><span>CHAT</span><strong id="dashboardChatStatus">Active</strong></div><div><span>STATUS</span><strong id="dashboardSystemStatus">SYSTEM READY</strong></div></div></section>
-            <section class="uj-panel quick-panel"><div class="uj-panel-title">QUICK ACTIONS</div><button type="button" data-prompt="Mujhe apne system aur UJ AI ka status batao.">▣ System status</button><button type="button" data-prompt="Mujhe ek naya useful skill sikhao.">▤ Learn skill</button><button type="button" data-prompt="Aaj ke liye mera plan banao.">☾ Daily plan</button></section>
+            <section class="uj-panel quick-panel"><div class="uj-panel-title">QUICK ACTIONS</div><button type="button" data-prompt="Mujhe apne system aur UJ AI ka status batao.">▣ System status</button><button type="button" data-prompt="Mujhe ek naya useful skill sikhao.">▤ Learn skill</button><button type="button" data-prompt="Aaj ke liye mera plan banao.">☾ Daily plan</button><button type="button" data-memory-action="save">＋ Save memory</button><button type="button" data-memory-action="view">▤ View memory</button><button type="button" data-memory-action="delete">⌫ Delete memory</button><small>Memory notes configured AI provider को context में भेजे जा सकते हैं। Passwords, keys या sensitive details save न करें।</small></section>
           </div>
         </section>
         <aside class="uj-dash-right">
@@ -184,5 +184,6 @@
   <script src="/uj-background.js"></script>
   <script src="/jarvis-voice.js"></script>
   <script src="/app.js" defer></script>
+  <script src="/business-wealth.js" defer></script>
 </body>
 </html>

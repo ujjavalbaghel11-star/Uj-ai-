@@ -1,9 +1,13 @@
-const CACHE_NAME = 'uj-ai-shell-v5-avatar-assets-1';
+const CACHE_NAME = 'uj-ai-shell-v6-memory-notes-2';
 const APP_SHELL = [
   '/',
   '/index.html',
+  '/app-config.js',
   '/app.css',
   '/app.js',
+  '/business-wealth.js',
+  '/UJ%20AI%20Avatar_3-1.jpg',
+  '/jarvis-avatar.webp',
   '/uj-avatar.js',
   '/uj-background.js',
   '/jarvis-voice.js',

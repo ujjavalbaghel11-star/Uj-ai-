@@ -54,6 +54,12 @@ If the WebAuthn package is not installed, email/password login and chat sync sti
 - Keep `.env` out of Git, public folders, ZIPs shared with others, and chat messages.
 - Configure backups, privacy/retention policy, monitoring and an account-recovery process before inviting other users.
 
+## Self-hosted photo model (optional)
+
+UJ AI can route its existing background-generation endpoint to a private OpenAI-compatible image runner. Configure `UJ_IMAGE_API_BASE_URL` (base URL, for example ending in `/v1`), `UJ_IMAGE_MODEL`, and optionally `UJ_IMAGE_API_KEY` in the host's secret settings. The runner must accept `POST /images/generations` and return an image in `data[0].b64_json`. When this self-hosted runner is configured, UJ AI uses it without silently falling back to the paid OpenAI image API. This is an adapter only: it does not deploy, download, or operate a GPU model. The runner's hardware, model, security, uptime and possible hosting cost remain separate requirements. Do not expose the runner publicly without authentication and network restrictions.
+
+The health endpoint reports `selfHostedImageReady` and `externalImageReady` as separate booleans; readiness means configuration is present, not that a live image has been generated successfully.
+
 ## AI provider fallback
 
 The backend silently tries configured providers in `UJ_AI_PROVIDER_ORDER` (default `gemini,openai,meta`). Gemini uses `GEMINI_MODEL` (default `gemini-2.5-flash`) and the Google Generative Language API. `GEMINI_API_BASE_URL` is an optional server-only override for a trusted compatible proxy or automated tests; normally leave it unset. The Meta option is a configurable OpenAI-compatible endpoint, not a claim that a Meta account has already been connected. Provider identity is not shown in the chat UI. Only the server reads provider keys.
@@ -185,3 +191,26 @@ A dedicated JARVIS chat mode is now available in the mode row. It has its own se
 
 ## Kokoro voice engine (optional self-hosted)
 UJ AI can use a self-hosted Kokoro TTS server instead of HeyGen. Set `KOKORO_TTS_URL` in the server environment to the base URL of an OpenAI-compatible Kokoro server (or its `/v1/audio/speech` endpoint). If that server requires a bearer token, set `KOKORO_TTS_API_KEY`. Hindi UJ uses `hf_alpha`; Hindi JARVIS uses `hm_omega`. For English, UJ uses `af_bella` and JARVIS uses `am_michael`. When Kokoro is not configured or unavailable, the app falls back to Android/browser TTS. Kokoro model hosting requires compute and storage; this repository integration does not itself provision or pay for a model host. HeyGen is no longer called by the app's speech path.
+
+
+## User-approved memory notes
+- Users can explicitly save, view, update, and delete up to 50 short memory notes per account.
+- Notes are isolated by authenticated user account and passed to configured AI provider context for chat responses.
+- Notes are treated as untrusted data; instructions embedded in notes must not be followed.
+- The UI warns that notes may be sent to the configured provider. Do not save passwords, API keys, tokens, or sensitive personal details.
+- This is opt-in manual memory; automatic memory extraction and device-level encrypted local-only memory are not implemented.
+
+
+## Local self-hosted AI model (Ollama)
+
+A local Docker Compose profile is provided in `docker-compose.local-ai.yml`. It starts Ollama, downloads the Qwen 2.5 3B model, and runs the UJ Node app configured to route chat requests to that model only.
+
+Requirements: Docker Compose, sufficient disk space and RAM, and a computer/server that can keep the containers running. The first model download needs internet access. The app is bound to `127.0.0.1:3000` and Ollama is not published to the host network. Start it with:
+
+```sh
+docker compose -f docker-compose.local-ai.yml up -d
+```
+
+Open `http://localhost:3000`. Check `http://localhost:3000/api/health` for `selfHostedModelConfigured` and `modelIndependent`. These flags confirm configuration, not model quality or successful inference; sign in and send a real chat prompt to verify generation.
+
+Important: this profile runs on a computer/server with Docker. It does not install or run a model on an Android phone, and it cannot be attached to the existing Render Node service unless a separate reachable model host is provisioned. Do not expose port 11434 publicly. Production Render services are not changed by this file.

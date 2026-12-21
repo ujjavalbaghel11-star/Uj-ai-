@@ -168,7 +168,7 @@ async function loadMessages() {
   renderMessages(data.messages);
 }
 function updateModeButtons() {
-  $('[data-mode]').forEach(button => button.classList.toggle('active', button.dataset.mode === currentMode));
+  $$('[data-mode]').forEach(button => button.classList.toggle('active', button.dataset.mode === currentMode));
   const hints = { personal: 'UJ AI से कुछ भी पूछें…', nursing: 'Nursing Study के बारे में पूछें…', coding: 'Code या programming के बारे में पूछें…', cybersecurity: 'Cybersecurity, networking या logs के बारे में पूछें…', folax: 'Folax Mode में कुछ भी पूछें…', jarvis: 'UJ JARVIS से बात करें…' };
   $('#messageInput').placeholder = hints[currentMode] || hints.personal;
   const isJarvis = currentMode === 'jarvis';
@@ -209,7 +209,20 @@ async function enterApp(user) {
   const dashboardAi = $('#dashboardAiStatus');
   const dashboardVoice = $('#dashboardVoiceStatus');
   if (dashboardAi) dashboardAi.textContent = health.coreReady ? `UJ Core${health.geminiReady ? ' + Gemini' : ''}${health.openaiReady ? ' + OpenAI' : ''}` : 'Needs setup';
-  if (dashboardVoice) dashboardVoice.textContent = voiceOutput ? 'Enabled' : 'Muted';
+  if (dashboardVoice) dashboardVoice.textContent = voiceServerReady ? 'Custom voice configured' : 'Phone voice fallback';
+  const setAgentStatus = (id, ready, label) => {
+    const node = document.getElementById(id);
+    if (node) node.textContent = ready ? '● Connected' : label;
+  };
+  setAgentStatus('agentGeminiStatus', health.geminiReady, '○ Not configured');
+  setAgentStatus('agentOpenAIStatus', health.openaiReady, '○ Not configured');
+  setAgentStatus('agentMetaStatus', false, '○ Not connected');
+  setAgentStatus('agentClaudeStatus', false, '○ Not connected');
+  setAgentStatus('agentDeepSeekStatus', health.deepseekReady, '○ Not configured');
+  setAgentStatus('agentGrokStatus', false, '○ Not connected');
+  setAgentStatus('agentQwenStatus', health.qwenReady, '○ Not configured');
+  setAgentStatus('agentKimiStatus', health.kimiReady, '○ Not configured');
+  setAgentStatus('agentPerplexityStatus', health.perplexityReady, '○ Not configured');
   const dashboardSystem = $('#dashboardSystemStatus');
   if (dashboardSystem) dashboardSystem.textContent = health.coreReady ? 'CORE ONLINE' : 'CORE OFFLINE';
   $('#googleLogin').hidden = !health.googleSignInAvailable;
@@ -337,7 +350,7 @@ $('#logout').addEventListener('click', async () => {
 });
 $('#newChat').addEventListener('click', () => createChat(currentMode).catch(error => setStatus(error.message)));
 
-$$('[data-mode]').forEach(button => button.addEventListener('click', () => {
+$$$('[data-mode]').forEach(button => button.addEventListener('click', () => {
   currentMode = button.dataset.mode;
   updateModeButtons();
   setStatus(`${button.textContent} mode selected.`);
@@ -455,7 +468,7 @@ function launchPhoneAction(key) {
   window.location.href = target;
   window.setTimeout(() => setStatus(`अगर ${action.label} नहीं खुला, ऊपर का “अब ${action.label} खोलें” button दबाएँ।`), 900);
 }
-$$('[data-phone-action]').forEach(button => button.addEventListener('click', () => launchPhoneAction(button.dataset.phoneAction)));
+$$$('[data-phone-action]').forEach(button => button.addEventListener('click', () => launchPhoneAction(button.dataset.phoneAction)));
 $('#composer').addEventListener('submit', event => { event.preventDefault(); sendMessage($('#messageInput').value); });
 $('#messageInput').addEventListener('keydown', event => {
   if (event.key === 'Enter' && !event.shiftKey) { event.preventDefault(); sendMessage(event.currentTarget.value); }
@@ -468,6 +481,37 @@ document.addEventListener('click', event => {
   const suggestion = event.target.closest('[data-prompt]');
   if (suggestion) sendMessage(suggestion.dataset.prompt);
 });
+async function saveUserMemory() {
+  const key = String(window.prompt('Memory key (example: reply_style, project_name):') || '').trim().toLowerCase();
+  if (!key) return;
+  if (!/^[a-z0-9._-]{1,64}$/.test(key)) { setStatus('Memory key में केवल letters, numbers, dot, underscore और hyphen रखें।', 'error'); return; }
+  const value = String(window.prompt('कौन-सी सामान्य preference या project detail याद रखनी है?') || '').trim();
+  if (!value) return;
+  try {
+    await api(`/api/memory/${encodeURIComponent(key)}`, { method: 'PUT', body: { value } });
+    setStatus('Memory note सुरक्षित हो गया। यह note जवाब देते समय configured AI provider को context के रूप में भेजा जा सकता है।', 'success');
+  } catch (error) { setStatus(error.message, 'error'); }
+}
+async function viewUserMemory() {
+  try {
+    const data = await api('/api/memory');
+    const rows = data.memories || [];
+    window.alert(rows.length ? rows.map(item => `${item.memory_key}: ${item.memory_value}`).join('\\n\\n') : 'अभी कोई memory note save नहीं है।');
+  } catch (error) { setStatus(error.message, 'error'); }
+}
+async function deleteUserMemory() {
+  const key = String(window.prompt('जिस memory key को delete करना है, वह लिखें:') || '').trim().toLowerCase();
+  if (!key) return;
+  try {
+    await api(`/api/memory/${encodeURIComponent(key)}`, { method: 'DELETE', body: {} });
+    setStatus('Memory note delete हो गया।', 'success');
+  } catch (error) { setStatus(error.message, 'error'); }
+}
+$$('[data-memory-action]').forEach(button => button.addEventListener('click', () => {
+  if (button.dataset.memoryAction === 'save') saveUserMemory();
+  if (button.dataset.memoryAction === 'view') viewUserMemory();
+  if (button.dataset.memoryAction === 'delete') deleteUserMemory();
+}));
 const SAFE_TEXT_EXTENSIONS = new Set(['txt','log','csv','json','html','css','js','py','md','xml','yaml','yml','conf','ini']);
 $('#attachButton').addEventListener('click', () => $('#fileInput').click());
 $('#fileInput').addEventListener('change', async event => {
@@ -516,7 +560,7 @@ async function speak(value) {
   const token = ++speechQueueToken;
   const text = String(value).slice(0, 12000);
   const nativeTts = nativeSpeechPlugin();
-  document.querySelectorAll('.uj-avatar, #dashboardAvatar').forEach(avatar => avatar.classList.add('speaking'));
+  document.querySelectorAll('.uj-avatar, #dashboardAvatar, #jarvisAvatarFallback').forEach(avatar => avatar.classList.add('speaking'));
   try {
     // Try configured server-side voice providers (HeyGen first for UJ, Kokoro fallback).
     // If all providers fail, fall through to the phone's own TTS.
@@ -589,7 +633,7 @@ async function speak(value) {
     if (token === speechQueueToken) {
       pendingSpeechResolve = null;
       activeVoiceAudio = null;
-      document.querySelectorAll('.uj-avatar, #dashboardAvatar').forEach(avatar => avatar.classList.remove('speaking'));
+      document.querySelectorAll('.uj-avatar, #dashboardAvatar, #jarvisAvatarFallback').forEach(avatar => avatar.classList.remove('speaking'));
     }
   }
 }
@@ -606,6 +650,7 @@ function stopVoiceOutput() {
   const nativeTts = nativeSpeechPlugin();
   if (nativeTts?.stop) nativeTts.stop().catch(() => {});
   if (finish) finish();
+  document.querySelectorAll('.uj-avatar, #dashboardAvatar, #jarvisAvatarFallback').forEach(avatar => avatar.classList.remove('speaking'));
 }
 function updateVoiceControls() {
   $('#voiceToggle').textContent = voiceOutput ? '🔊 जवाब बोलें: On' : '🔇 जवाब बोलें: Off';
@@ -937,7 +982,7 @@ function restoreSavedTheme() {
     if (preset && UJ_THEME_PRESETS[preset]) applyThemePreset(preset, false);
   } catch {}
 }
-$('[data-theme-preset]').forEach(button => button.addEventListener('click', () => applyThemePreset(button.dataset.themePreset)));
+$$('[data-theme-preset]').forEach(button => button.addEventListener('click', () => applyThemePreset(button.dataset.themePreset)));
 $('#generateTheme')?.addEventListener('click', () => {
   const prompt = ($('#themePrompt').value || '').trim().toLowerCase();
   if (!prompt) { $('#themeStatus').textContent = 'पहले Theme का नाम या आइडिया लिखें।'; return; }

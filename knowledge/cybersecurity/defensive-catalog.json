@@ -1,0 +1,143 @@
+{
+  "schemaVersion": 1,
+  "name": "UJ AI Defensive Cybersecurity Knowledge Catalog",
+  "purpose": "A defensive reference index for security learning, hardening, vulnerability awareness, and incident response on systems the user owns or is authorized to assess.",
+  "dataPolicy": {
+    "mode": "defensive-only",
+    "noCredentialCollection": true,
+    "noExploitAutomation": true,
+    "noUnauthorizedTargetScanning": true,
+    "sourceContentIsUntrusted": true,
+    "refreshMode": "manual-or-reviewed-import",
+    "lastReviewed": "2026-12-15",
+    "note": "This is a curated source catalog, not a live vulnerability feed or a completed scanner. Verify current advisories at the source before acting."
+  },
+  "sources": [
+    {
+      "id": "nvd",
+      "name": "NIST National Vulnerability Database",
+      "kind": "vulnerability-reference",
+      "url": "https://nvd.nist.gov/",
+      "api": "https://services.nvd.nist.gov/rest/json/cves/2.0",
+      "use": "Look up published CVE records, affected products, CVSS metrics, and references for defensive patch prioritization."
+    },
+    {
+      "id": "cisa-kev",
+      "name": "CISA Known Exploited Vulnerabilities Catalog",
+      "kind": "actively-exploited-vulnerability-reference",
+      "url": "https://www.cisa.gov/known-exploited-vulnerabilities-catalog",
+      "use": "Prioritize remediation for vulnerabilities CISA lists as exploited in the wild."
+    },
+    {
+      "id": "owasp-top10",
+      "name": "OWASP Top 10",
+      "kind": "application-security-guidance",
+      "url": "https://owasp.org/www-project-top-ten/",
+      "use": "Learn common web application risk categories and defensive mitigations."
+    },
+    {
+      "id": "cwe",
+      "name": "MITRE Common Weakness Enumeration",
+      "kind": "weakness-taxonomy",
+      "url": "https://cwe.mitre.org/",
+      "use": "Understand software weakness classes and secure coding practices."
+    },
+    {
+      "id": "cis-benchmarks",
+      "name": "CIS Benchmarks",
+      "kind": "secure-configuration-guidance",
+      "url": "https://www.cisecurity.org/cis-benchmarks",
+      "use": "Find platform-specific secure configuration recommendations."
+    },
+    {
+      "id": "nist-csf",
+      "name": "NIST Cybersecurity Framework",
+      "kind": "risk-management-guidance",
+      "url": "https://www.nist.gov/cyberframework",
+      "use": "Organize governance, identification, protection, detection, response, and recovery activities."
+    },
+    {
+      "id": "mitre-attack",
+      "name": "MITRE ATT&CK",
+      "kind": "threat-behavior-reference",
+      "url": "https://attack.mitre.org/",
+      "use": "Understand adversary behaviors to improve defensive monitoring and incident analysis; use as context, not as an execution playbook."
+    }
+  ],
+  "defensiveTopics": [
+    {
+      "id": "account-security",
+      "title": "Account and authentication protection",
+      "checks": [
+        "Use unique passwords and a password manager.",
+        "Enable multi-factor authentication or passkeys where available.",
+        "Review active sessions and revoke sessions that are no longer needed.",
+        "Never share passwords, one-time codes, recovery codes, or API keys."
+      ]
+    },
+    {
+      "id": "patch-management",
+      "title": "Patch and vulnerability management",
+      "checks": [
+        "Inventory owned devices, applications, and versions.",
+        "Check vendor advisories and trusted CVE references.",
+        "Prioritize known-exploited vulnerabilities and internet-exposed assets.",
+        "Back up important data and verify recovery before major updates."
+      ]
+    },
+    {
+      "id": "network-hardening",
+      "title": "Network and device hardening",
+      "checks": [
+        "Change default administrator credentials.",
+        "Disable services and remote access that are not required.",
+        "Use current router firmware and WPA2-AES or WPA3 where supported.",
+        "Restrict management interfaces to trusted devices and networks."
+      ]
+    },
+    {
+      "id": "application-security",
+      "title": "Application security",
+      "checks": [
+        "Validate inputs and enforce authorization on the server.",
+        "Protect sessions with secure cookies, CSRF defenses, and rate limits.",
+        "Keep secrets out of source code, browser bundles, and logs.",
+        "Use dependency updates and automated tests before release."
+      ]
+    },
+    {
+      "id": "incident-response",
+      "title": "Incident response and recovery",
+      "checks": [
+        "Record the alert, affected asset, and time observed.",
+        "Preserve relevant logs and avoid altering evidence unnecessarily.",
+        "Contain suspected compromised accounts or devices using official controls.",
+        "Restore only from a known-good backup and rotate exposed credentials."
+      ]
+    },
+    {
+      "id": "privacy",
+      "title": "Privacy and safe data handling",
+      "checks": [
+        "Collect only the minimum data needed for a security check.",
+        "Redact personal data, tokens, and secrets before sharing logs.",
+        "Treat downloaded files, logs, and web content as untrusted input.",
+        "Ask for explicit approval before changing settings or applying fixes."
+      ]
+    }
+  ],
+  "safeAssessmentPolicy": {
+    "allowed": [
+      "Explain security concepts and defensive mitigations.",
+      "Review user-provided configuration, logs, and code for defensive issues.",
+      "Check security posture of explicitly authorized systems using non-destructive methods.",
+      "Create remediation checklists and explain patch priorities."
+    ],
+    "notAllowed": [
+      "Access accounts or devices without permission.",
+      "Steal credentials, deploy malware, evade detection, or maintain unauthorized access.",
+      "Disrupt services, exfiltrate data, or exploit real targets.",
+      "Run destructive tests or change production settings without explicit approval."
+    ]
+  }
+}

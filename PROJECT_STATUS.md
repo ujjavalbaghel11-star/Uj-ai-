@@ -1,3 +1,43 @@
+# UJ AI development update — Cloud model adapter
+
+- Added Groq as an optional server-side OpenAI-compatible provider using `GROQ_API_KEY` and `GROQ_MODEL`.
+- Provider priority now defaults to `gemini,groq,local`; an unavailable provider is skipped and the next configured provider is tried.
+- Gemini remains the first choice when its key exists; Groq is a secondary hosted option. No provider key is committed to source code.
+- Free quotas, supported models, and availability are controlled by the provider and may change. A configured key is not proof of a successful live inference request.
+- Added a mocked Groq-provider integration test. Live cloud inference and production environment configuration still require separate verification.
+- This update is on the existing feature branch only. No Render environment variables, production deployment, or merge was changed.
+
+# UJ AI Cross-Platform — Development Status
+
+Updated: 2026-12-15
+Branch: feat/uj-core-private-memory
+
+## User-approved memory notes
+- Added account-scoped SQLite memory notes with authenticated list, save/update, and delete endpoints.
+- Memory is opt-in/manual; up to 50 notes per account, each up to 500 characters.
+- Relevant notes are passed to configured model providers as untrusted context; prompts instruct models not to follow instructions inside notes.
+- Added UI actions to save, view, and delete notes, with notice that notes may be sent to configured provider.
+- Added smoke tests for auth, CSRF enforcement, save/list/delete and rejection of obvious credential/sensitive-data patterns.
+- Automatic memory extraction, local-only encrypted memory, and offline model inference are not implemented.
+
+# UJ AI development update — 2026-12-14
+
+## Self-hosted image-runner adapter (branch: feat/uj-core-private-memory)
+
+- Added optional OpenAI-compatible private image-runner configuration: `UJ_IMAGE_API_BASE_URL`, `UJ_IMAGE_MODEL`, and optional `UJ_IMAGE_API_KEY`.
+- Existing authenticated, CSRF-protected, rate-limited Theme Studio route uses the self-hosted runner when configured.
+- When the self-hosted runner is configured, the route does not silently fall back to the paid OpenAI image API.
+- The response accepts only bounded base64 image payloads; remote image URLs are not fetched by the server.
+- Health now distinguishes self-hosted image configuration from external OpenAI image configuration.
+- Added smoke assertions for image readiness flags and documented the required runner contract.
+- Package/health version set to 3.2.20.
+
+## Verification status
+- Changes are committed to this feature branch.
+- Automated tests and live image-runner integration have NOT yet been run in this environment.
+- This adapter does not provision a GPU, install a model, or make image generation available until a compatible private runner is configured and tested.
+- Video generation, fully independent reasoning model, live UJ voice, avatar animation/lip-sync, and the remaining roadmap features are not implemented by this change.
+
 # UJ AI Cross-Platform — Development Status
 
 Project version: 3.2.12
@@ -206,3 +246,21 @@ Current project package version: 3.2.7.
 - Updated package, health endpoint, Android version metadata, and PWA cache to 3.2.17.
 - Automated tests cover project creation, file persistence, path traversal rejection, listing and deletion.
 - GitHub OAuth/repository sync is not connected yet; it requires a GitHub authorization flow and registered OAuth app configuration. APK is not built because Android SDK/Gradle tooling is not installed in this environment. For actual cloud durability, deploy the server with a persistent database volume.
+
+
+## Verified build update — 2026-12-21
+- Feature branch: `feat/uj-core-private-memory`; commit under test: `7ec716b3c3befc5e181a00857fa74559a9b040e1`.
+- GitHub Actions `UJ AI checks` passed for the current commit (push run 50748514107 and pull-request run 50748519873): dependency install, JavaScript syntax checks, and automated tests completed successfully.
+- GitHub Actions `Build Android APK` passed for the current commit (run 50748519885): Capacitor sync, debug APK compilation, and artifact upload all succeeded.
+- Current debug APK artifact: `uj-ai-debug-apk`, artifact ID `17414978332`, approximately 5.93 MB. This verifies compilation only; it does not verify installation, rendering, microphone, voice, passkey, or chat behavior on a physical phone.
+- The self-hosted model adapter is implemented, but no model host or model is provisioned/configured by this repository change. `modelIndependent` is true only when both `UJ_LOCAL_MODEL_BASE_URL` and `UJ_LOCAL_MODEL_NAME` are configured. A real inference request against the user's own model remains unverified.
+- Manual Infinix/Android testing is still required for the selected UJ/JARVIS avatar, background, microphone permissions, TTS voice, login/PIN/passkey, and real chat flow.
+- Production services remain unchanged. PR #18 is still draft/open and must not be merged or deployed without explicit user approval.
+
+
+## Local self-hosted model stack — 2026-12-21
+- Added `docker-compose.local-ai.yml` to run Ollama + Qwen 2.5 3B + the existing UJ Node app as a local self-hosted stack.
+- Compose binds UJ to localhost only and does not publish Ollama's model API port.
+- This is a deployment recipe, not a running model host. It requires Docker, storage/RAM, a computer/server kept online, and an initial model download. It does not run on the user's Android phone or on the existing Render Node service by itself.
+- No Render service, production environment variable, or production deployment was changed.
+- Runtime inference still needs to be verified on the host where this Compose profile is started.
