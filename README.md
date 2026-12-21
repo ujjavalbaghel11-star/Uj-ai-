@@ -199,3 +199,18 @@ UJ AI can use a self-hosted Kokoro TTS server instead of HeyGen. Set `KOKORO_TTS
 - Notes are treated as untrusted data; instructions embedded in notes must not be followed.
 - The UI warns that notes may be sent to the configured provider. Do not save passwords, API keys, tokens, or sensitive personal details.
 - This is opt-in manual memory; automatic memory extraction and device-level encrypted local-only memory are not implemented.
+
+
+## Local self-hosted AI model (Ollama)
+
+A local Docker Compose profile is provided in `docker-compose.local-ai.yml`. It starts Ollama, downloads the Qwen 2.5 3B model, and runs the UJ Node app configured to route chat requests to that model only.
+
+Requirements: Docker Compose, sufficient disk space and RAM, and a computer/server that can keep the containers running. The first model download needs internet access. The app is bound to `127.0.0.1:3000` and Ollama is not published to the host network. Start it with:
+
+```sh
+docker compose -f docker-compose.local-ai.yml up -d
+```
+
+Open `http://localhost:3000`. Check `http://localhost:3000/api/health` for `selfHostedModelConfigured` and `modelIndependent`. These flags confirm configuration, not model quality or successful inference; sign in and send a real chat prompt to verify generation.
+
+Important: this profile runs on a computer/server with Docker. It does not install or run a model on an Android phone, and it cannot be attached to the existing Render Node service unless a separate reachable model host is provisioned. Do not expose port 11434 publicly. Production Render services are not changed by this file.
