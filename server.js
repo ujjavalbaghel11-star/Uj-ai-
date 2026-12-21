@@ -412,30 +412,30 @@ function askLocalCore(message) {
 }
 
 async function askAI(message, history, mode, memoryContext = '') {
+  // UJ's default reasoning path is a privately hosted open-weight model (for example,
+  // Ollama serving Qwen). External APIs are deliberately opt-in, never silent fallbacks.
+  const localBase = String(process.env.UJ_LOCAL_MODEL_BASE_URL || '').trim();
+  const localModel = String(process.env.UJ_LOCAL_MODEL_NAME || '').trim();
   const available = {
+    local: Boolean(localBase && localModel),
     gemini: Boolean(process.env.GEMINI_API_KEY),
     openai: Boolean(process.env.OPENAI_API_KEY),
     meta: Boolean(process.env.META_API_KEY && process.env.META_BASE_URL && process.env.META_MODEL)
   };
   const providers = {
+    local: () => askOpenAICompatible(localBase, process.env.UJ_LOCAL_MODEL_API_KEY || 'local', localModel, message, history, mode, memoryContext),
     gemini: () => askGemini(message, history, mode, memoryContext),
     openai: () => askOpenAICompatible('https://api.openai.com/v1', process.env.OPENAI_API_KEY, process.env.OPENAI_MODEL || 'gpt-4o-mini', message, history, mode, memoryContext),
     meta: () => askOpenAICompatible(process.env.META_BASE_URL, process.env.META_API_KEY, process.env.META_MODEL, message, history, mode, memoryContext)
   };
-  // OpenAI previously returned HTTP 401 in production logs. Keep it opt-in until its key is repaired.
-  const order = String(process.env.UJ_AI_PROVIDER_ORDER || 'gemini,meta').split(',').map(x => x.trim().toLowerCase()).filter(x => Object.hasOwn(providers, x) && available[x]);
-  if (!order.length) {
-    const localReply = askLocalCore(message);
-    if (localReply) return localReply;
-    throw Object.assign(new Error('No AI provider configured'), { code: 'NO_PROVIDER' });
-  }
+  const order = String(process.env.UJ_AI_PROVIDER_ORDER || 'local').split(',').map(x => x.trim().toLowerCase()).filter(x => Object.hasOwn(providers, x) && available[x]);
   for (const name of order) {
     try { return await providers[name](); }
     catch (error) { console.error(`[UJ AI provider ${name}] request failed (${String(error.message).slice(0, 80)})`); }
   }
   const localReply = askLocalCore(message);
   if (localReply) return localReply;
-  throw Object.assign(new Error('All configured providers failed'), { code: 'PROVIDER_FAILED' });
+  throw Object.assign(new Error(order.length ? 'Configured model unavailable' : 'No self-hosted model configured'), { code: order.length ? 'PROVIDER_FAILED' : 'NO_PROVIDER' });
 }
 
 function mimeType(file) {
