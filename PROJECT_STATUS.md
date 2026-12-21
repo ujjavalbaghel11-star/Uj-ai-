@@ -237,3 +237,13 @@ Current project package version: 3.2.7.
 - Updated package, health endpoint, Android version metadata, and PWA cache to 3.2.17.
 - Automated tests cover project creation, file persistence, path traversal rejection, listing and deletion.
 - GitHub OAuth/repository sync is not connected yet; it requires a GitHub authorization flow and registered OAuth app configuration. APK is not built because Android SDK/Gradle tooling is not installed in this environment. For actual cloud durability, deploy the server with a persistent database volume.
+
+
+## Verified build update — 2026-12-21
+- Feature branch: `feat/uj-core-private-memory`; commit under test: `7ec716b3c3befc5e181a00857fa74559a9b040e1`.
+- GitHub Actions `UJ AI checks` passed for the current commit (push run 50748514107 and pull-request run 50748519873): dependency install, JavaScript syntax checks, and automated tests completed successfully.
+- GitHub Actions `Build Android APK` passed for the current commit (run 50748519885): Capacitor sync, debug APK compilation, and artifact upload all succeeded.
+- Current debug APK artifact: `uj-ai-debug-apk`, artifact ID `17414978332`, approximately 5.93 MB. This verifies compilation only; it does not verify installation, rendering, microphone, voice, passkey, or chat behavior on a physical phone.
+- The self-hosted model adapter is implemented, but no model host or model is provisioned/configured by this repository change. `modelIndependent` is true only when both `UJ_LOCAL_MODEL_BASE_URL` and `UJ_LOCAL_MODEL_NAME` are configured. A real inference request against the user's own model remains unverified.
+- Manual Infinix/Android testing is still required for the selected UJ/JARVIS avatar, background, microphone permissions, TTS voice, login/PIN/passkey, and real chat flow.
+- Production services remain unchanged. PR #18 is still draft/open and must not be merged or deployed without explicit user approval.
