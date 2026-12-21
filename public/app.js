@@ -168,7 +168,7 @@ async function loadMessages() {
   renderMessages(data.messages);
 }
 function updateModeButtons() {
-  $('[data-mode]').forEach(button => button.classList.toggle('active', button.dataset.mode === currentMode));
+  $$('[data-mode]').forEach(button => button.classList.toggle('active', button.dataset.mode === currentMode));
   const hints = { personal: 'UJ AI से कुछ भी पूछें…', nursing: 'Nursing Study के बारे में पूछें…', coding: 'Code या programming के बारे में पूछें…', cybersecurity: 'Cybersecurity, networking या logs के बारे में पूछें…', folax: 'Folax Mode में कुछ भी पूछें…', jarvis: 'UJ JARVIS से बात करें…' };
   $('#messageInput').placeholder = hints[currentMode] || hints.personal;
   const isJarvis = currentMode === 'jarvis';
@@ -347,7 +347,7 @@ $('#logout').addEventListener('click', async () => {
 });
 $('#newChat').addEventListener('click', () => createChat(currentMode).catch(error => setStatus(error.message)));
 
-$$('[data-mode]').forEach(button => button.addEventListener('click', () => {
+$$$('[data-mode]').forEach(button => button.addEventListener('click', () => {
   currentMode = button.dataset.mode;
   updateModeButtons();
   setStatus(`${button.textContent} mode selected.`);
@@ -465,7 +465,7 @@ function launchPhoneAction(key) {
   window.location.href = target;
   window.setTimeout(() => setStatus(`अगर ${action.label} नहीं खुला, ऊपर का “अब ${action.label} खोलें” button दबाएँ।`), 900);
 }
-$$('[data-phone-action]').forEach(button => button.addEventListener('click', () => launchPhoneAction(button.dataset.phoneAction)));
+$$$('[data-phone-action]').forEach(button => button.addEventListener('click', () => launchPhoneAction(button.dataset.phoneAction)));
 $('#composer').addEventListener('submit', event => { event.preventDefault(); sendMessage($('#messageInput').value); });
 $('#messageInput').addEventListener('keydown', event => {
   if (event.key === 'Enter' && !event.shiftKey) { event.preventDefault(); sendMessage(event.currentTarget.value); }
@@ -504,7 +504,7 @@ async function deleteUserMemory() {
     setStatus('Memory note delete हो गया।', 'success');
   } catch (error) { setStatus(error.message, 'error'); }
 }
-$('[data-memory-action]').forEach(button => button.addEventListener('click', () => {
+$$('[data-memory-action]').forEach(button => button.addEventListener('click', () => {
   if (button.dataset.memoryAction === 'save') saveUserMemory();
   if (button.dataset.memoryAction === 'view') viewUserMemory();
   if (button.dataset.memoryAction === 'delete') deleteUserMemory();
@@ -979,7 +979,7 @@ function restoreSavedTheme() {
     if (preset && UJ_THEME_PRESETS[preset]) applyThemePreset(preset, false);
   } catch {}
 }
-$('[data-theme-preset]').forEach(button => button.addEventListener('click', () => applyThemePreset(button.dataset.themePreset)));
+$$('[data-theme-preset]').forEach(button => button.addEventListener('click', () => applyThemePreset(button.dataset.themePreset)));
 $('#generateTheme')?.addEventListener('click', () => {
   const prompt = ($('#themePrompt').value || '').trim().toLowerCase();
   if (!prompt) { $('#themeStatus').textContent = 'पहले Theme का नाम या आइडिया लिखें।'; return; }
