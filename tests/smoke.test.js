@@ -95,6 +95,13 @@ async function request(route, options = {}) {
   assert.match(shellHtml, /id="email" name="email" type="email" autocomplete="username" required maxlength="254" placeholder="you@example.com"/);
   assert.match(shellHtml, /id="forgotPassword" class="text-button forgot-password" type="button" hidden/);
   assert.match(shellHtml, /data-phone-action="youtube"/);
+  const styleResponse = await fetch(`${baseUrl}/app.css`);
+  assert.equal(styleResponse.status, 200);
+  const styleSource = await styleResponse.text();
+  assert.match(styleSource, /Avatar portrait-fit regression guard/);
+  assert.match(styleSource, /\.uj-hero-ring \.dashboard-avatar\\{object-fit:contain!important/);
+  assert.match(styleSource, /\.uj-hero-ring \.jarvis-avatar-image\\{width:100%!important;height:100%!important/);
+
   const clientJs = await fetch(`${baseUrl}/app.js`);
   const clientSource = await clientJs.text();
   assert.match(clientSource, /function detectPhoneCommand/);
