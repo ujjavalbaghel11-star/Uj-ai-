@@ -247,3 +247,11 @@ Current project package version: 3.2.7.
 - The self-hosted model adapter is implemented, but no model host or model is provisioned/configured by this repository change. `modelIndependent` is true only when both `UJ_LOCAL_MODEL_BASE_URL` and `UJ_LOCAL_MODEL_NAME` are configured. A real inference request against the user's own model remains unverified.
 - Manual Infinix/Android testing is still required for the selected UJ/JARVIS avatar, background, microphone permissions, TTS voice, login/PIN/passkey, and real chat flow.
 - Production services remain unchanged. PR #18 is still draft/open and must not be merged or deployed without explicit user approval.
+
+
+## Local self-hosted model stack — 2026-12-21
+- Added `docker-compose.local-ai.yml` to run Ollama + Qwen 2.5 3B + the existing UJ Node app as a local self-hosted stack.
+- Compose binds UJ to localhost only and does not publish Ollama's model API port.
+- This is a deployment recipe, not a running model host. It requires Docker, storage/RAM, a computer/server kept online, and an initial model download. It does not run on the user's Android phone or on the existing Render Node service by itself.
+- No Render service, production environment variable, or production deployment was changed.
+- Runtime inference still needs to be verified on the host where this Compose profile is started.
