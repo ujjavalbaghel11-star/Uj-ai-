@@ -442,7 +442,7 @@ async function askAI(message, history, mode, memoryContext = '') {
     openai: () => askOpenAICompatible('https://api.openai.com/v1', process.env.OPENAI_API_KEY, process.env.OPENAI_MODEL || 'gpt-4o-mini', message, history, mode, memoryContext),
     meta: () => askOpenAICompatible(process.env.META_BASE_URL, process.env.META_API_KEY, process.env.META_MODEL, message, history, mode, memoryContext)
   };
-  const order = String(process.env.UJ_AI_PROVIDER_ORDER || 'gemini,groq,cerebras,openrouter,local').split(',').map(x => x.trim().toLowerCase()).filter(x => Object.hasOwn(providers, x) && available[x]);
+  const order = String(process.env.UJ_AI_PROVIDER_ORDER || 'gemini,groq,cerebras,perplexity,deepseek,qwen,kimi,openrouter,local').split(',').map(x => x.trim().toLowerCase()).filter(x => Object.hasOwn(providers, x) && available[x]);
   for (const name of order) {
     try { return await providers[name](); }
     catch (error) { console.error(`[UJ AI provider ${name}] request failed (${String(error.message).slice(0, 80)})`); }
