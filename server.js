@@ -412,8 +412,8 @@ function askLocalCore(message) {
 }
 
 async function askAI(message, history, mode, memoryContext = '') {
-  // UJ's default reasoning path is a privately hosted open-weight model (for example,
-  // Ollama serving Qwen). External APIs are deliberately opt-in, never silent fallbacks.
+  // Provider order is configurable. Cloud providers run only when their server-side
+  // API keys are configured; local inference is optional and never assumed to exist.
   const localBase = String(process.env.UJ_LOCAL_MODEL_BASE_URL || '').trim();
   const localModel = String(process.env.UJ_LOCAL_MODEL_NAME || '').trim();
   const available = {
