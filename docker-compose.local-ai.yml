@@ -1,0 +1,57 @@
+# Local self-hosted UJ AI model stack.
+# This runs on a computer/server with Docker; it does NOT run on Render's current Node service.
+# Keep both ports bound to localhost. Do not expose Ollama (11434) to the public internet.
+services:
+  ollama:
+    image: ollama/ollama:latest
+    container_name: uj-ai-ollama
+    restart: unless-stopped
+    volumes:
+      - ollama_models:/root/.ollama
+    environment:
+      OLLAMA_KEEP_ALIVE: 24h
+    healthcheck:
+      test: ["CMD", "ollama", "list"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 20s
+
+  model-setup:
+    image: ollama/ollama:latest
+    container_name: uj-ai-model-setup
+    depends_on:
+      ollama:
+        condition: service_healthy
+    entrypoint: ["/bin/sh", "-lc"]
+    command: ["ollama pull qwen2.5:3b"]
+    environment:
+      OLLAMA_HOST: http://ollama:11434
+    restart: "no"
+
+  uj-ai:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: uj-ai-local
+    restart: unless-stopped
+    depends_on:
+      model-setup:
+        condition: service_completed_successfully
+    ports:
+      - "127.0.0.1:3000:3000"
+    environment:
+      NODE_ENV: production
+      PORT: "3000"
+      DB_PATH: /var/lib/ujai/ujai.sqlite
+      PUBLIC_ORIGIN: http://localhost:3000
+      UJ_LOCAL_MODEL_BASE_URL: http://ollama:11434/v1
+      UJ_LOCAL_MODEL_NAME: qwen2.5:3b
+      UJ_LOCAL_MODEL_API_KEY: local
+      UJ_AI_PROVIDER_ORDER: local
+    volumes:
+      - uj_ai_data:/var/lib/ujai
+
+volumes:
+  ollama_models:
+  uj_ai_data:
