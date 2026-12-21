@@ -421,11 +421,11 @@ async function askAI(message, history, mode, memoryContext = '') {
     gemini: Boolean(process.env.GEMINI_API_KEY),
     groq: Boolean(process.env.GROQ_API_KEY),
     cerebras: Boolean(process.env.CEREBRAS_API_KEY),
-    openrouter: Boolean(process.env.OPENROUTER_API_KEY && process.env.OPENROUTER_MODEL),
-    deepseek: Boolean(process.env.OPENROUTER_API_KEY && process.env.DEEPSEEK_MODEL),
-    qwen: Boolean(process.env.OPENROUTER_API_KEY && process.env.QWEN_MODEL),
-    kimi: Boolean(process.env.OPENROUTER_API_KEY && process.env.KIMI_MODEL),
-    perplexity: Boolean(process.env.PERPLEXITY_API_KEY),
+    openrouter: () => askOpenAICompatible(String(process.env.OPENROUTER_BASE_URL || 'https://openrouter.ai/api/v1').replace(/\/+$/, ''), process.env.OPENROUTER_API_KEY, process.env.OPENROUTER_MODEL, message, history, mode, memoryContext),
+    deepseek: () => askOpenAICompatible(String(process.env.OPENROUTER_BASE_URL || 'https://openrouter.ai/api/v1').replace(/\/+$/, ''), process.env.OPENROUTER_API_KEY, process.env.DEEPSEEK_MODEL, message, history, mode, memoryContext),
+    qwen: () => askOpenAICompatible(String(process.env.OPENROUTER_BASE_URL || 'https://openrouter.ai/api/v1').replace(/\/+$/, ''), process.env.OPENROUTER_API_KEY, process.env.QWEN_MODEL, message, history, mode, memoryContext),
+    kimi: () => askOpenAICompatible(String(process.env.OPENROUTER_BASE_URL || 'https://openrouter.ai/api/v1').replace(/\/+$/, ''), process.env.OPENROUTER_API_KEY, process.env.KIMI_MODEL, message, history, mode, memoryContext),
+    perplexity: () => askOpenAICompatible(String(process.env.PERPLEXITY_API_BASE_URL || 'https://api.perplexity.ai').replace(/\/+$/, ''), process.env.PERPLEXITY_API_KEY, process.env.PERPLEXITY_MODEL || 'sonar', message, history, mode, memoryContext),
     openai: Boolean(process.env.OPENAI_API_KEY),
     meta: Boolean(process.env.META_API_KEY && process.env.META_BASE_URL && process.env.META_MODEL)
   };
@@ -434,11 +434,11 @@ async function askAI(message, history, mode, memoryContext = '') {
     gemini: () => askGemini(message, history, mode, memoryContext),
     groq: () => askOpenAICompatible('https://api.groq.com/openai/v1', process.env.GROQ_API_KEY, process.env.GROQ_MODEL || 'openai/gpt-oss-20b', message, history, mode, memoryContext),
     cerebras: () => askOpenAICompatible('https://api.cerebras.ai/v1', process.env.CEREBRAS_API_KEY, process.env.CEREBRAS_MODEL || 'qwen-3.8-27b', message, history, mode, memoryContext),
-    openrouter: () => askOpenAICompatible(String(process.env.OPENROUTER_BASE_URL || 'https://openrouter.ai/api/v1').replace(/\\/+$/, ''), process.env.OPENROUTER_API_KEY, process.env.OPENROUTER_MODEL, message, history, mode, memoryContext),
-    deepseek: () => askOpenAICompatible(String(process.env.OPENROUTER_BASE_URL || 'https://openrouter.ai/api/v1').replace(/\\/+$/, ''), process.env.OPENROUTER_API_KEY, process.env.DEEPSEEK_MODEL, message, history, mode, memoryContext),
-    qwen: () => askOpenAICompatible(String(process.env.OPENROUTER_BASE_URL || 'https://openrouter.ai/api/v1').replace(/\\/+$/, ''), process.env.OPENROUTER_API_KEY, process.env.QWEN_MODEL, message, history, mode, memoryContext),
-    kimi: () => askOpenAICompatible(String(process.env.OPENROUTER_BASE_URL || 'https://openrouter.ai/api/v1').replace(/\\/+$/, ''), process.env.OPENROUTER_API_KEY, process.env.KIMI_MODEL, message, history, mode, memoryContext),
-    perplexity: () => askOpenAICompatible(String(process.env.PERPLEXITY_API_BASE_URL || 'https://api.perplexity.ai').replace(/\\/+$/, ''), process.env.PERPLEXITY_API_KEY, process.env.PERPLEXITY_MODEL || 'sonar', message, history, mode, memoryContext),
+    openrouter: () => askOpenAICompatible(String(process.env.OPENROUTER_BASE_URL || 'https://openrouter.ai/api/v1').replace(/\/+$/, ''), process.env.OPENROUTER_API_KEY, process.env.OPENROUTER_MODEL, message, history, mode, memoryContext),
+    deepseek: () => askOpenAICompatible(String(process.env.OPENROUTER_BASE_URL || 'https://openrouter.ai/api/v1').replace(/\/+$/, ''), process.env.OPENROUTER_API_KEY, process.env.DEEPSEEK_MODEL, message, history, mode, memoryContext),
+    qwen: () => askOpenAICompatible(String(process.env.OPENROUTER_BASE_URL || 'https://openrouter.ai/api/v1').replace(/\/+$/, ''), process.env.OPENROUTER_API_KEY, process.env.QWEN_MODEL, message, history, mode, memoryContext),
+    kimi: () => askOpenAICompatible(String(process.env.OPENROUTER_BASE_URL || 'https://openrouter.ai/api/v1').replace(/\/+$/, ''), process.env.OPENROUTER_API_KEY, process.env.KIMI_MODEL, message, history, mode, memoryContext),
+    perplexity: () => askOpenAICompatible(String(process.env.PERPLEXITY_API_BASE_URL || 'https://api.perplexity.ai').replace(/\/+$/, ''), process.env.PERPLEXITY_API_KEY, process.env.PERPLEXITY_MODEL || 'sonar', message, history, mode, memoryContext),
     openai: () => askOpenAICompatible('https://api.openai.com/v1', process.env.OPENAI_API_KEY, process.env.OPENAI_MODEL || 'gpt-4o-mini', message, history, mode, memoryContext),
     meta: () => askOpenAICompatible(process.env.META_BASE_URL, process.env.META_API_KEY, process.env.META_MODEL, message, history, mode, memoryContext)
   };
