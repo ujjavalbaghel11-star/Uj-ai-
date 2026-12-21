@@ -1,3 +1,12 @@
+# UJ AI development update — Cloud model adapter
+
+- Added Groq as an optional server-side OpenAI-compatible provider using `GROQ_API_KEY` and `GROQ_MODEL`.
+- Provider priority now defaults to `gemini,groq,local`; an unavailable provider is skipped and the next configured provider is tried.
+- Gemini remains the first choice when its key exists; Groq is a secondary hosted option. No provider key is committed to source code.
+- Free quotas, supported models, and availability are controlled by the provider and may change. A configured key is not proof of a successful live inference request.
+- Added a mocked Groq-provider integration test. Live cloud inference and production environment configuration still require separate verification.
+- This update is on the existing feature branch only. No Render environment variables, production deployment, or merge was changed.
+
 # UJ AI Cross-Platform — Development Status
 
 Updated: 2026-12-15
