@@ -471,10 +471,11 @@ async function handle(req, res) {
     }
     if (req.method !== 'GET' && !originAllowed(req)) { json(res, 403, { error: 'Cross-site request blocked. Check that PUBLIC_ORIGIN exactly matches the deployed app URL, including https:// and the hostname.' }); return; }
     if (pathname === '/api/health' && req.method === 'GET') {
-      const aiReady = Boolean(process.env.GEMINI_API_KEY || process.env.OPENAI_API_KEY || (process.env.META_API_KEY && process.env.META_BASE_URL && process.env.META_MODEL));
+      const selfHostedModelConfigured = Boolean(String(process.env.UJ_LOCAL_MODEL_BASE_URL || '').trim() && String(process.env.UJ_LOCAL_MODEL_NAME || '').trim());
+      const aiReady = selfHostedModelConfigured || Boolean(process.env.GEMINI_API_KEY || process.env.OPENAI_API_KEY || (process.env.META_API_KEY && process.env.META_BASE_URL && process.env.META_MODEL));
       const selfHostedImageReady = Boolean(process.env.UJ_IMAGE_API_BASE_URL && process.env.UJ_IMAGE_MODEL);
       const externalImageReady = Boolean(process.env.OPENAI_API_KEY);
-      json(res, 200, { ok: true, app: 'UJ AI', version: '3.2.21', coreReady: true, localCoreReady: true, modelIndependent: false, aiReady, geminiReady: Boolean(process.env.GEMINI_API_KEY), openaiReady: Boolean(process.env.OPENAI_API_KEY), imageGenerationReady: selfHostedImageReady || externalImageReady, selfHostedImageReady, externalImageReady, voiceTtsReady: Boolean(HEYGEN_API_KEY || KOKORO_TTS_URL), heygenTtsReady: Boolean(HEYGEN_API_KEY), kokoroTtsReady: Boolean(KOKORO_TTS_URL), passkeysAvailable: Boolean(webauthn), googleSignInAvailable: false, googleSearchReady: Boolean(process.env.GEMINI_API_KEY) });
+      json(res, 200, { ok: true, app: 'UJ AI', version: '3.2.21', coreReady: true, localCoreReady: true, modelIndependent: selfHostedModelConfigured, selfHostedModelConfigured, aiReady, geminiReady: Boolean(process.env.GEMINI_API_KEY), openaiReady: Boolean(process.env.OPENAI_API_KEY), imageGenerationReady: selfHostedImageReady || externalImageReady, selfHostedImageReady, externalImageReady, voiceTtsReady: Boolean(HEYGEN_API_KEY || KOKORO_TTS_URL), heygenTtsReady: Boolean(HEYGEN_API_KEY), kokoroTtsReady: Boolean(KOKORO_TTS_URL), passkeysAvailable: Boolean(webauthn), googleSignInAvailable: false, googleSearchReady: Boolean(process.env.GEMINI_API_KEY) });
       return;
     }
     if (pathname === '/api/auth/google' && req.method === 'GET') {
