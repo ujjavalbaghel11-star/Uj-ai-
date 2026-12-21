@@ -218,8 +218,11 @@ async function enterApp(user) {
   setAgentStatus('agentOpenAIStatus', health.openaiReady, '○ Not configured');
   setAgentStatus('agentMetaStatus', false, '○ Not connected');
   setAgentStatus('agentClaudeStatus', false, '○ Not connected');
-  setAgentStatus('agentDeepSeekStatus', false, '○ Not connected');
+  setAgentStatus('agentDeepSeekStatus', health.deepseekReady, '○ Not configured');
   setAgentStatus('agentGrokStatus', false, '○ Not connected');
+  setAgentStatus('agentQwenStatus', health.qwenReady, '○ Not configured');
+  setAgentStatus('agentKimiStatus', health.kimiReady, '○ Not configured');
+  setAgentStatus('agentPerplexityStatus', health.perplexityReady, '○ Not configured');
   const dashboardSystem = $('#dashboardSystemStatus');
   if (dashboardSystem) dashboardSystem.textContent = health.coreReady ? 'CORE ONLINE' : 'CORE OFFLINE';
   $('#googleLogin').hidden = !health.googleSignInAvailable;
