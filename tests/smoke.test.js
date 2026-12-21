@@ -47,7 +47,7 @@ async function request(route, options = {}) {
   baseUrl = `http://127.0.0.1:${port}`;
   child = spawn(process.execPath, ['server.js'], {
     cwd: ROOT,
-    env: { PATH: process.env.PATH, PORT: String(port), NODE_ENV: 'test', PUBLIC_ORIGIN: baseUrl, DB_PATH: path.join(tempDir, 'test.sqlite') },
+    env: { PATH: process.env.PATH, PORT: String(port), NODE_ENV: 'test', PUBLIC_ORIGIN: baseUrl, DB_PATH: path.join(tempDir, 'test.sqlite'), GEMINI_API_KEY: '', GROQ_API_KEY: '', CEREBRAS_API_KEY: '', OPENROUTER_API_KEY: '', DEEPSEEK_MODEL: '', QWEN_MODEL: '', KIMI_MODEL: '', PERPLEXITY_API_KEY: '', OPENAI_API_KEY: '', META_API_KEY: '', META_BASE_URL: '', META_MODEL: '', UJ_LOCAL_MODEL_BASE_URL: '', UJ_LOCAL_MODEL_NAME: '' },
     stdio: ['ignore', 'pipe', 'pipe']
   });
   let logs = '';
