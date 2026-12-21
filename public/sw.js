@@ -6,7 +6,7 @@ const APP_SHELL = [
   '/app.css',
   '/app.js',
   '/business-wealth.js',
-  '/UJ%2520AI%2520Avatar_3-1.jpg',
+  '/UJ%20AI%20Avatar_3-1.jpg',
   '/jarvis-avatar.webp',
   '/uj-avatar.js',
   '/uj-background.js',
