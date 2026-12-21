@@ -99,8 +99,8 @@ async function request(route, options = {}) {
   assert.equal(styleResponse.status, 200);
   const styleSource = await styleResponse.text();
   assert.match(styleSource, /Avatar portrait-fit regression guard/);
-  assert.match(styleSource, /\.uj-hero-ring \.dashboard-avatar\\{object-fit:contain!important/);
-  assert.match(styleSource, /\.uj-hero-ring \.jarvis-avatar-image\\{width:100%!important;height:100%!important/);
+  assert.ok(styleSource.includes('.uj-hero-ring .dashboard-avatar{object-fit:contain!important'));
+  assert.ok(styleSource.includes('.uj-hero-ring .jarvis-avatar-image{width:100%!important;height:100%!important'));
 
   const clientJs = await fetch(`${baseUrl}/app.js`);
   const clientSource = await clientJs.text();
