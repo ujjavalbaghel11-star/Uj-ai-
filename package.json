@@ -8,18 +8,20 @@
   },
   "scripts": {
     "start": "node server.js",
-    "test": "node --test tests/smoke.test.js tests/native-cors.test.js language-policy.test.js",
-    "check": "node --check server.js && node --check public/app.js && node --check public/sw.js",
+    "test": "node --test tests/smoke.test.js tests/native-cors.test.js language-policy.test.js tests/storage.test.js tests/postgres.test.js",
+    "check": "node --check server.js && node --check public/app.js && node --check public/sw.js && node --check storage.js && node --check storage-schema.js && node --check scripts/migrate-sqlite-to-postgres.mjs",
     "cap:sync": "cap sync android",
     "cap:open": "cap open android",
     "android:build": "cd android && gradle assembleDebug",
-    "android:install": "cd android && gradle installDebug"
+    "android:install": "cd android && gradle installDebug",
+    "migrate:postgres": "node scripts/migrate-sqlite-to-postgres.mjs"
   },
   "dependencies": {
-    "@simplewebauthn/server": "^14.1.0",
-    "@capacitor/core": "^7.4.3",
+    "@capacitor-community/speech-recognition": "7.0.0",
     "@capacitor/android": "^7.4.3",
-    "@capacitor-community/speech-recognition": "7.0.0"
+    "@capacitor/core": "^7.4.3",
+    "@simplewebauthn/server": "^14.1.0",
+    "pg": "8.23.1"
   },
   "devDependencies": {
     "@capacitor/cli": "^7.4.3"
