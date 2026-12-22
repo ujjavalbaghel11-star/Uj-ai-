@@ -363,13 +363,18 @@ test('SQLite account and chat history survive a server process restart when the 
     assert.equal(ready, true, `server did not start. Logs: ${logs}`);
   }
   async function stopServer() {
-    if (!app || app.exitCode !== null) return;
-    app.kill('SIGTERM');
-    await new Promise(resolve => {
-      if (app.exitCode !== null) return resolve();
-      app.once('exit', resolve);
-      setTimeout(resolve, 3000);
-    });
+    if (!app || app.exitCode !== null || app.signalCode !== null) return;
+    const stopping = app;
+    const exited = new Promise(resolve => stopping.once('exit', (code, signal) => resolve({ code, signal })));
+    stopping.kill('SIGTERM');
+    const timeout = setTimeout(() => stopping.kill('SIGKILL'), 5000);
+    try {
+      const { code, signal } = await exited;
+      assert.equal(signal, null, 'server must stop gracefully, not time out');
+      assert.equal(code, 0, 'server must exit successfully before restart');
+    } finally {
+      clearTimeout(timeout);
+    }
   }
   async function call(route, options = {}) {
     const headers = { ...(options.headers || {}) };
@@ -388,8 +393,9 @@ test('SQLite account and chat history survive a server process restart when the 
   }
 
   t.after(async () => {
-    await stopServer();
-    fs.rmSync(temp, { recursive: true, force: true });
+    try { await stopServer(); } finally {
+      fs.rmSync(temp, { recursive: true, force: true });
+    }
   });
 
   await startServer();
@@ -398,13 +404,19 @@ test('SQLite account and chat history survive a server process restart when the 
     body: { email: 'restart@example.com', password: 'Restart-test-password-123' }
   });
   assert.equal(registered.response.status, 201, JSON.stringify(registered.data));
+  const pinSet = await call('/api/auth/pin/set', { method: 'POST', body: { pin: '482916' } });
+  assert.equal(pinSet.response.status, 200, JSON.stringify(pinSet.data));
   const created = await call('/api/chats', { method: 'POST', body: { mode: 'personal' } });
   assert.equal(created.response.status, 201, JSON.stringify(created.data));
   const chatId = created.data.chat.id;
-  const sent = await call('/api/chat', { method: 'POST', body: { chatId, message: 'Persist this message', mode: 'personal' } });
+  // Use a deterministic built-in greeting, not a live provider-dependent prompt.
+  const sent = await call('/api/chat', { method: 'POST', body: { chatId, message: 'Namaste', mode: 'personal' } });
   assert.equal(sent.response.status, 200, JSON.stringify(sent.data));
   const beforeRestart = await call(`/api/chats/${chatId}/messages`);
+  assert.equal(beforeRestart.response.status, 200);
   assert.equal(beforeRestart.data.messages.length, 2);
+  assert.equal(beforeRestart.data.messages[0].content, 'Namaste');
+  assert.equal(beforeRestart.data.messages[1].content, sent.data.reply);
 
   await stopServer();
   cookie = '';
@@ -420,6 +432,26 @@ test('SQLite account and chat history survive a server process restart when the 
   assert.equal(signedIn.response.status, 200, JSON.stringify(signedIn.data));
   const restored = await call(`/api/chats/${chatId}/messages`);
   assert.equal(restored.response.status, 200, JSON.stringify(restored.data));
-  assert.equal(restored.data.messages.length, 2, 'messages should survive a process restart using the same SQLite file');
-  assert.equal(restored.data.messages[0].content, 'Persist this message');
+  assert.deepEqual(restored.data.messages, beforeRestart.data.messages, 'both messages, IDs and timestamps should survive restart unchanged');
+  const chats = await call('/api/chats');
+  assert.equal(chats.response.status, 200);
+  assert.ok(chats.data.chats.some(chat => chat.id === chatId), 'chat must remain visible after a fresh sign-in');
+  const pinStatus = await call('/api/auth/pin/status');
+  assert.equal(pinStatus.response.status, 200);
+  assert.equal(pinStatus.data.enabled, true);
+  const pinVerified = await call('/api/auth/pin/verify', { method: 'POST', body: { pin: '482916' } });
+  assert.equal(pinVerified.response.status, 200);
+
+  // A new account must not be able to read the preserved chat by its ID.
+  assert.equal((await call('/api/auth/logout', { method: 'POST', body: {} })).response.status, 200);
+  cookie = '';
+  csrf = '';
+  const other = await call('/api/auth/register', {
+    method: 'POST', body: { email: 'restart-other@example.com', password: 'Other-test-password-123' }
+  });
+  assert.equal(other.response.status, 201);
+  const otherChats = await call('/api/chats');
+  assert.equal(otherChats.response.status, 200);
+  assert.deepEqual(otherChats.data.chats, []);
+  assert.equal((await call(`/api/chats/${chatId}/messages`)).response.status, 404);
 });
