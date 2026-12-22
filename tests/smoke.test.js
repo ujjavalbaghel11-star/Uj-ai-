@@ -70,6 +70,7 @@ async function request(route, options = {}) {
 
   const health = await request('/api/health');
   assert.equal(health.data.ok, true);
+  assert.deepEqual(health.data.storage, { engine: 'sqlite', sharedDatabaseConfigured: false, reachable: true, durabilityVerified: false });
   assert.equal(health.data.coreReady, true);
   assert.equal(health.data.localCoreReady, true);
   assert.equal(health.data.modelIndependent, false);
