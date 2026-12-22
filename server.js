@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
-import { DatabaseSync } from 'node:sqlite';
+import { openStorage } from './storage.js';
 
 process.umask(0o077);
 const ROOT = path.dirname(fileURLToPath(import.meta.url));
@@ -72,86 +72,14 @@ const SYSTEM = {
   jarvis: 'You are UJ AI JARVIS Mode, a capable and calm general-purpose assistant. Be precise, proactive, and concise; explain plans before taking consequential actions, ask for confirmation when needed, and be honest about tools and device access. Match the user’s latest language and writing system.'
 };
 
-if (DB_PATH !== ':memory:') {
-  fs.mkdirSync(path.dirname(DB_PATH), { recursive: true, mode: 0o700 });
-  try { fs.chmodSync(path.dirname(DB_PATH), 0o700); } catch {}
+// DATABASE_URL remains server-only. A configured database must be reachable.
+let db;
+try {
+  db = await openStorage({ sqlitePath: DB_PATH, databaseUrl: process.env.DATABASE_URL || '' });
+} catch {
+  console.error('[UJ AI storage] Database startup failed. Check the server storage configuration.');
+  process.exit(1);
 }
-const db = new DatabaseSync(DB_PATH);
-if (DB_PATH !== ':memory:') {
-  try { fs.chmodSync(DB_PATH, 0o600); } catch {}
-  db.exec('PRAGMA journal_mode = WAL;');
-}
-db.exec(`
-  PRAGMA foreign_keys = ON;
-  PRAGMA busy_timeout = 5000;
-  CREATE TABLE IF NOT EXISTS users (
-    id TEXT PRIMARY KEY,
-    email TEXT NOT NULL UNIQUE,
-    password_salt TEXT NOT NULL,
-    password_hash TEXT NOT NULL,
-    created_at TEXT NOT NULL
-  );
-  CREATE TABLE IF NOT EXISTS user_pins (
-    user_id TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
-    salt TEXT NOT NULL,
-    pin_hash TEXT NOT NULL,
-    updated_at TEXT NOT NULL
-  );
-  CREATE TABLE IF NOT EXISTS sessions (
-    token_hash TEXT PRIMARY KEY,
-    user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-    csrf_token TEXT NOT NULL,
-    expires_at TEXT NOT NULL,
-    created_at TEXT NOT NULL
-  );
-  CREATE INDEX IF NOT EXISTS sessions_user_idx ON sessions(user_id);
-  CREATE TABLE IF NOT EXISTS passkeys (
-    credential_id TEXT PRIMARY KEY,
-    user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-    public_key TEXT NOT NULL,
-    counter INTEGER NOT NULL DEFAULT 0,
-    transports TEXT NOT NULL DEFAULT '[]',
-    created_at TEXT NOT NULL
-  );
-  CREATE INDEX IF NOT EXISTS passkeys_user_idx ON passkeys(user_id);
-  CREATE TABLE IF NOT EXISTS webauthn_challenges (
-    id TEXT PRIMARY KEY,
-    user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-    kind TEXT NOT NULL,
-    challenge TEXT NOT NULL,
-    expires_at TEXT NOT NULL
-  );
-  CREATE TABLE IF NOT EXISTS chats (
-    id TEXT PRIMARY KEY,
-    user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-    title TEXT NOT NULL,
-    mode TEXT NOT NULL DEFAULT 'personal',
-    created_at TEXT NOT NULL,
-    updated_at TEXT NOT NULL
-  );
-  CREATE INDEX IF NOT EXISTS chats_user_updated_idx ON chats(user_id, updated_at DESC);
-  CREATE TABLE IF NOT EXISTS messages (
-    id TEXT PRIMARY KEY,
-    chat_id TEXT NOT NULL REFERENCES chats(id) ON DELETE CASCADE,
-    user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-    role TEXT NOT NULL CHECK(role IN ('user','assistant')),
-    content TEXT NOT NULL,
-    mode TEXT NOT NULL,
-    created_at TEXT NOT NULL
-  );
-  CREATE INDEX IF NOT EXISTS messages_chat_created_idx ON messages(chat_id, created_at);
-  CREATE TABLE IF NOT EXISTS projects (
-    id TEXT PRIMARY KEY, user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-    name TEXT NOT NULL, description TEXT NOT NULL DEFAULT '', created_at TEXT NOT NULL, updated_at TEXT NOT NULL
-  );
-  CREATE INDEX IF NOT EXISTS projects_user_updated_idx ON projects(user_id, updated_at DESC);
-  CREATE TABLE IF NOT EXISTS project_files (
-    id TEXT PRIMARY KEY, project_id TEXT NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
-    user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE, path TEXT NOT NULL,
-    content TEXT NOT NULL, updated_at TEXT NOT NULL, UNIQUE(project_id, path)
-  );
-  CREATE INDEX IF NOT EXISTS project_files_project_idx ON project_files(project_id, path);
-`);
 
 let webauthn = null;
 try {
@@ -232,14 +160,14 @@ function setSessionCookie(req, res, token) {
 function clearSessionCookie(req, res) {
   res.setHeader('Set-Cookie', `${COOKIE_NAME}=; Path=/; HttpOnly; Max-Age=0${sessionCookieSuffix(req)}`);
 }
-function getSession(req) {
+async function getSession(req) {
   const token = parseCookies(req.headers.cookie)[COOKIE_NAME];
   if (!token) return null;
-  const row = db.prepare(`SELECT s.token_hash, s.user_id, s.csrf_token, s.expires_at, u.email
-    FROM sessions s JOIN users u ON u.id=s.user_id WHERE s.token_hash=?`).get(sha256(token));
+  const row = await db.get(`SELECT s.token_hash, s.user_id, s.csrf_token, s.expires_at, u.email
+    FROM sessions s JOIN users u ON u.id=s.user_id WHERE s.token_hash=?`, sha256(token));
   if (!row) return null;
   if (Date.parse(row.expires_at) <= Date.now()) {
-    db.prepare('DELETE FROM sessions WHERE token_hash=?').run(row.token_hash);
+    await db.run('DELETE FROM sessions WHERE token_hash=?', row.token_hash);
     return null;
   }
   return { userId: row.user_id, email: row.email, csrfToken: row.csrf_token };
@@ -268,7 +196,7 @@ function applyNativeCors(req, res) {
   res.setHeader('Access-Control-Allow-Origin', normalizeOrigin(origin));
   res.setHeader('Access-Control-Allow-Credentials', 'true');
   res.setHeader('Access-Control-Allow-Headers', 'Content-Type, X-CSRF-Token');
-  res.setHeader('Access-Control-Allow-Methods', 'GET, POST, DELETE, OPTIONS');
+  res.setHeader('Access-Control-Allow-Methods', 'GET, POST, PUT, DELETE, OPTIONS');
   res.setHeader('Vary', 'Origin');
 }
 async function readJson(req) {
@@ -301,13 +229,12 @@ function rateRequired(key, max, windowMs, res) {
   }
   return true;
 }
-function createSession(req, res, userId) {
+async function createSession(req, res, userId) {
   const token = randomToken(32);
   const csrfToken = randomToken(24);
   const created = nowIso();
   const expires = new Date(Date.now() + SESSION_DAYS * 86400_000).toISOString();
-  db.prepare('INSERT INTO sessions(token_hash,user_id,csrf_token,expires_at,created_at) VALUES(?,?,?,?,?)')
-    .run(sha256(token), userId, csrfToken, expires, created);
+  await db.run('INSERT INTO sessions(token_hash,user_id,csrf_token,expires_at,created_at) VALUES(?,?,?,?,?)', sha256(token), userId, csrfToken, expires, created);
   setSessionCookie(req, res, token);
   return csrfToken;
 }
@@ -319,15 +246,14 @@ function getPasskeyConfig(req) {
   const rpID = process.env.WEBAUTHN_RP_ID || new URL(`${secureCookie(req) ? 'https' : 'http'}://${host}`).hostname;
   return { rpID, expectedOrigin: expectedOrigin(req) };
 }
-function saveChallenge(id, userId, kind, challenge) {
-  db.prepare('DELETE FROM webauthn_challenges WHERE expires_at < ?').run(nowIso());
-  db.prepare('INSERT INTO webauthn_challenges(id,user_id,kind,challenge,expires_at) VALUES(?,?,?,?,?)')
-    .run(id, userId, kind, challenge, new Date(Date.now() + 5 * 60_000).toISOString());
+async function saveChallenge(id, userId, kind, challenge) {
+  await db.run('DELETE FROM webauthn_challenges WHERE expires_at < ?', nowIso());
+  await db.run('INSERT INTO webauthn_challenges(id,user_id,kind,challenge,expires_at) VALUES(?,?,?,?,?)', id, userId, kind, challenge, new Date(Date.now() + 5 * 60_000).toISOString());
 }
-function getChallenge(id, kind, userId = null) {
+async function getChallenge(id, kind, userId = null) {
   const row = userId
-    ? db.prepare('SELECT * FROM webauthn_challenges WHERE id=? AND kind=? AND user_id=?').get(id, kind, userId)
-    : db.prepare('SELECT * FROM webauthn_challenges WHERE id=? AND kind=?').get(id, kind);
+    ? await db.get('SELECT * FROM webauthn_challenges WHERE id=? AND kind=? AND user_id=?', id, kind, userId)
+    : await db.get('SELECT * FROM webauthn_challenges WHERE id=? AND kind=?', id, kind);
   if (!row || Date.parse(row.expires_at) <= Date.now()) return null;
   return row;
 }
@@ -461,8 +387,11 @@ async function handle(req, res) {
     }
     if (req.method !== 'GET' && !originAllowed(req)) { json(res, 403, { error: 'Cross-site request blocked. Check that PUBLIC_ORIGIN exactly matches the deployed app URL, including https:// and the hostname.' }); return; }
     if (pathname === '/api/health' && req.method === 'GET') {
+      try { await db.get('SELECT 1 AS ready'); } catch {
+        json(res, 503, { ok: false, storage: { engine: db.engine, reachable: false, durabilityVerified: false } }); return;
+      }
       const aiReady = Boolean(process.env.GEMINI_API_KEY || process.env.OPENAI_API_KEY || (process.env.META_API_KEY && process.env.META_BASE_URL && process.env.META_MODEL));
-      json(res, 200, { ok: true, app: 'UJ AI', version: '3.2.19', coreReady: true, localCoreReady: true, modelIndependent: false, aiReady, geminiReady: Boolean(process.env.GEMINI_API_KEY), openaiReady: Boolean(process.env.OPENAI_API_KEY), imageGenerationReady: Boolean(process.env.OPENAI_API_KEY), voiceTtsReady: Boolean(HEYGEN_API_KEY || KOKORO_TTS_URL), heygenTtsReady: Boolean(HEYGEN_API_KEY), kokoroTtsReady: Boolean(KOKORO_TTS_URL), passkeysAvailable: Boolean(webauthn), googleSignInAvailable: false, googleSearchReady: Boolean(process.env.GEMINI_API_KEY) });
+      json(res, 200, { ok: true, app: 'UJ AI', version: '3.2.19', coreReady: true, localCoreReady: true, modelIndependent: false, storage: { engine: db.engine, sharedDatabaseConfigured: db.engine === 'postgresql', reachable: true, durabilityVerified: false }, aiReady, geminiReady: Boolean(process.env.GEMINI_API_KEY), openaiReady: Boolean(process.env.OPENAI_API_KEY), imageGenerationReady: Boolean(process.env.OPENAI_API_KEY), voiceTtsReady: Boolean(HEYGEN_API_KEY || KOKORO_TTS_URL), heygenTtsReady: Boolean(HEYGEN_API_KEY), kokoroTtsReady: Boolean(KOKORO_TTS_URL), passkeysAvailable: Boolean(webauthn), googleSignInAvailable: false, googleSearchReady: Boolean(process.env.GEMINI_API_KEY) });
       return;
     }
     if (pathname === '/api/auth/google' && req.method === 'GET') {
@@ -470,7 +399,7 @@ async function handle(req, res) {
       return;
     }
     if (pathname === '/api/theme/generate-image' && req.method === 'POST') {
-      const session = getSession(req);
+      const session = await getSession(req);
       if (!authRequired(res, session)) return;
       if (!csrfRequired(req, res, session)) return;
       if (!rateRequired(`theme-image:${session.userId}`, 3, 10 * 60_000, res)) return;
@@ -509,9 +438,9 @@ async function handle(req, res) {
       return;
     }
     if (pathname === '/api/auth/session' && req.method === 'GET') {
-      const session = getSession(req);
+      const session = await getSession(req);
       if (!session) { json(res, 200, { authenticated: false, passkeysAvailable: Boolean(webauthn) }); return; }
-      const passkeyCount = db.prepare('SELECT COUNT(*) AS count FROM passkeys WHERE user_id=?').get(session.userId).count;
+      const passkeyCount = Number((await db.get('SELECT COUNT(*) AS count FROM passkeys WHERE user_id=?', session.userId)).count);
       json(res, 200, { authenticated: true, user: { email: session.email }, csrfToken: session.csrfToken, passkeyCount, passkeysAvailable: Boolean(webauthn) });
       return;
     }
@@ -523,12 +452,13 @@ async function handle(req, res) {
       const password = String(body.password ?? '');
       if (!validEmail(email)) { json(res, 400, { error: 'Valid email address enter karo.' }); return; }
       if (password.length < 10 || password.length > 128) { json(res, 400, { error: 'Password 10–128 characters ka hona chahiye.' }); return; }
-      if (db.prepare('SELECT id FROM users WHERE email=?').get(email)) { json(res, 409, { error: 'Is email se account pehle se hai. Sign in karo.' }); return; }
+      if (await db.get('SELECT id FROM users WHERE email=?', email)) { json(res, 409, { error: 'Is email se account pehle se hai. Sign in karo.' }); return; }
       const id = crypto.randomUUID();
       const salt = crypto.randomBytes(16).toString('hex');
       const hash = passwordHash(password, salt);
-      db.prepare('INSERT INTO users(id,email,password_salt,password_hash,created_at) VALUES(?,?,?,?,?)').run(id, email, salt, hash, nowIso());
-      const csrfToken = createSession(req, res, id);
+      const inserted = await db.run('INSERT INTO users(id,email,password_salt,password_hash,created_at) VALUES(?,?,?,?,?) ON CONFLICT(email) DO NOTHING', id, email, salt, hash, nowIso());
+      if (!inserted.changes) { json(res, 409, { error: 'Is email se account pehle se hai. Sign in karo.' }); return; }
+      const csrfToken = await createSession(req, res, id);
       json(res, 201, { authenticated: true, user: { email }, csrfToken });
       return;
     }
@@ -539,22 +469,22 @@ async function handle(req, res) {
       const email = normalizeEmail(body.email);
       if (!rateRequired(`login-email:${email}`, 8, 15 * 60_000, res)) return;
       const password = String(body.password ?? '');
-      const user = db.prepare('SELECT * FROM users WHERE email=?').get(email);
+      const user = await db.get('SELECT * FROM users WHERE email=?', email);
       const valid = user && password.length <= 128 && safeEqual(passwordHash(password, user.password_salt), user.password_hash);
       if (!valid) { json(res, 401, { error: 'Email ya password sahi nahi hai.' }); return; }
-      const csrfToken = createSession(req, res, user.id);
+      const csrfToken = await createSession(req, res, user.id);
       json(res, 200, { authenticated: true, user: { email }, csrfToken });
       return;
     }
     if (pathname === '/api/auth/pin/status' && req.method === 'GET') {
-      const session = getSession(req);
+      const session = await getSession(req);
       if (!authRequired(res, session)) return;
-      const row = db.prepare('SELECT user_id FROM user_pins WHERE user_id=?').get(session.userId);
+      const row = await db.get('SELECT user_id FROM user_pins WHERE user_id=?', session.userId);
       json(res, 200, { enabled: Boolean(row) });
       return;
     }
     if (pathname === '/api/auth/pin/set' && req.method === 'POST') {
-      const session = getSession(req);
+      const session = await getSession(req);
       if (!authRequired(res, session) || !csrfRequired(req, res, session)) return;
       if (!rateRequired(`pin-set:${session.userId}`, 5, 15 * 60_000, res)) return;
       const body = await readJson(req);
@@ -562,27 +492,26 @@ async function handle(req, res) {
       if (!/^\d{6,12}$/.test(pin)) { json(res, 400, { error: 'PIN 6 se 12 digits ka hona chahiye.' }); return; }
       const salt = crypto.randomBytes(16).toString('hex');
       const hash = passwordHash(pin, salt);
-      db.prepare('INSERT INTO user_pins(user_id,salt,pin_hash,updated_at) VALUES(?,?,?,?) ON CONFLICT(user_id) DO UPDATE SET salt=excluded.salt,pin_hash=excluded.pin_hash,updated_at=excluded.updated_at')
-        .run(session.userId, salt, hash, nowIso());
+      await db.run('INSERT INTO user_pins(user_id,salt,pin_hash,updated_at) VALUES(?,?,?,?) ON CONFLICT(user_id) DO UPDATE SET salt=excluded.salt,pin_hash=excluded.pin_hash,updated_at=excluded.updated_at', session.userId, salt, hash, nowIso());
       json(res, 200, { ok: true });
       return;
     }
     if (pathname === '/api/auth/pin/verify' && req.method === 'POST') {
-      const session = getSession(req);
+      const session = await getSession(req);
       if (!authRequired(res, session) || !csrfRequired(req, res, session)) return;
       if (!rateRequired(`pin-verify:${session.userId}`, 5, 15 * 60_000, res)) return;
       const body = await readJson(req);
       const pin = String(body.pin ?? '');
-      const row = db.prepare('SELECT salt,pin_hash FROM user_pins WHERE user_id=?').get(session.userId);
+      const row = await db.get('SELECT salt,pin_hash FROM user_pins WHERE user_id=?', session.userId);
       const valid = row && /^\d{6,12}$/.test(pin) && safeEqual(passwordHash(pin, row.salt), row.pin_hash);
       if (!valid) { json(res, 401, { error: 'PIN sahi nahi hai.' }); return; }
       json(res, 200, { ok: true });
       return;
     }
     if (pathname === '/api/auth/logout' && req.method === 'POST') {
-      const session = getSession(req);
+      const session = await getSession(req);
       if (!authRequired(res, session) || !csrfRequired(req, res, session)) return;
-      db.prepare('DELETE FROM sessions WHERE token_hash=?').run(sha256(parseCookies(req.headers.cookie)[COOKIE_NAME]));
+      await db.run('DELETE FROM sessions WHERE token_hash=?', sha256(parseCookies(req.headers.cookie)[COOKIE_NAME]));
       clearSessionCookie(req, res);
       json(res, 200, { ok: true });
       return;
@@ -595,38 +524,38 @@ async function handle(req, res) {
       const body = await readJson(req);
       const email = normalizeEmail(body.email);
       if (!rateRequired(`passkey-email:${email}`, 6, 15 * 60_000, res)) return;
-      const user = db.prepare('SELECT id,email FROM users WHERE email=?').get(email);
-      const keys = user ? db.prepare('SELECT credential_id,transports FROM passkeys WHERE user_id=?').all(user.id) : [];
+      const user = await db.get('SELECT id,email FROM users WHERE email=?', email);
+      const keys = user ? await db.all('SELECT credential_id,transports FROM passkeys WHERE user_id=?', user.id) : [];
       if (!user || !keys.length) { json(res, 400, { error: 'Account ya passkey available nahi. Email/password se sign in karein.' }); return; }
       const { rpID } = getPasskeyConfig(req);
       const options = await webauthn.generateAuthenticationOptions({
         rpID, userVerification: 'required', allowCredentials: keys.map(k => ({ id: k.credential_id, transports: JSON.parse(k.transports) })), userVerification: 'required'
       });
       const flowId = crypto.randomUUID();
-      saveChallenge(flowId, user.id, 'login', options.challenge);
+      await saveChallenge(flowId, user.id, 'login', options.challenge);
       json(res, 200, { flowId, options });
       return;
     }
     if (pathname === '/api/auth/passkey/login/verify' && req.method === 'POST') {
       if (!webauthn) { json(res, 503, { error: 'Passkey support server par abhi install nahi hai.' }); return; }
       const body = await readJson(req);
-      const challenge = getChallenge(String(body.flowId || ''), 'login');
+      const challenge = await getChallenge(String(body.flowId || ''), 'login');
       if (!challenge) { json(res, 400, { error: 'Passkey request expire ho gaya. Dobara try karo.' }); return; }
       const credential = body.credential;
-      const stored = credential?.id ? db.prepare('SELECT * FROM passkeys WHERE user_id=? AND credential_id=?').get(challenge.user_id, credential.id) : null;
+      const stored = credential?.id ? await db.get('SELECT * FROM passkeys WHERE user_id=? AND credential_id=?', challenge.user_id, credential.id) : null;
       if (!stored) { json(res, 401, { error: 'Passkey verify nahi ho paya.' }); return; }
       try {
         const { rpID, expectedOrigin } = getPasskeyConfig(req);
         const verification = await webauthn.verifyAuthenticationResponse({
           response: credential, expectedChallenge: challenge.challenge, expectedOrigin, expectedRPID: rpID,
-          credential: { id: stored.credential_id, publicKey: Buffer.from(stored.public_key, 'base64url'), counter: stored.counter, transports: JSON.parse(stored.transports) },
+          credential: { id: stored.credential_id, publicKey: Buffer.from(stored.public_key, 'base64url'), counter: Number(stored.counter), transports: JSON.parse(stored.transports) },
           requireUserVerification: true
         });
-        db.prepare('DELETE FROM webauthn_challenges WHERE id=?').run(challenge.id);
+        await db.run('DELETE FROM webauthn_challenges WHERE id=?', challenge.id);
         if (!verification.verified) { json(res, 401, { error: 'Passkey verify nahi ho paya.' }); return; }
-        db.prepare('UPDATE passkeys SET counter=? WHERE credential_id=?').run(verification.authenticationInfo.newCounter, stored.credential_id);
-        const user = db.prepare('SELECT email FROM users WHERE id=?').get(challenge.user_id);
-        const csrfToken = createSession(req, res, challenge.user_id);
+        await db.run('UPDATE passkeys SET counter=? WHERE credential_id=?', verification.authenticationInfo.newCounter, stored.credential_id);
+        const user = await db.get('SELECT email FROM users WHERE id=?', challenge.user_id);
+        const csrfToken = await createSession(req, res, challenge.user_id);
         json(res, 200, { authenticated: true, user: { email: user.email }, csrfToken });
       } catch {
         json(res, 401, { error: 'Passkey verify nahi ho paya. Dobara try karo.' });
@@ -634,11 +563,11 @@ async function handle(req, res) {
       return;
     }
 
-    const session = getSession(req);
+    const session = await getSession(req);
     if (pathname === '/api/auth/passkey/register/options' && req.method === 'POST') {
       if (!authRequired(res, session) || !csrfRequired(req, res, session)) return;
       if (!webauthn) { json(res, 503, { error: 'Passkey support server par abhi install nahi hai.' }); return; }
-      const existing = db.prepare('SELECT credential_id,transports FROM passkeys WHERE user_id=?').all(session.userId);
+      const existing = await db.all('SELECT credential_id,transports FROM passkeys WHERE user_id=?', session.userId);
       const { rpID } = getPasskeyConfig(req);
       const options = await webauthn.generateRegistrationOptions({
         rpName: 'UJ AI', rpID, userName: session.email, userDisplayName: session.email, userID: Buffer.from(session.userId),
@@ -647,7 +576,7 @@ async function handle(req, res) {
         excludeCredentials: existing.map(k => ({ id: k.credential_id, transports: JSON.parse(k.transports) }))
       });
       const flowId = crypto.randomUUID();
-      saveChallenge(flowId, session.userId, 'register', options.challenge);
+      await saveChallenge(flowId, session.userId, 'register', options.challenge);
       json(res, 200, { flowId, options });
       return;
     }
@@ -655,12 +584,12 @@ async function handle(req, res) {
       if (!authRequired(res, session) || !csrfRequired(req, res, session)) return;
       if (!webauthn) { json(res, 503, { error: 'Passkey support server par abhi install nahi hai.' }); return; }
       const body = await readJson(req);
-      const challenge = getChallenge(String(body.flowId || ''), 'register', session.userId);
+      const challenge = await getChallenge(String(body.flowId || ''), 'register', session.userId);
       if (!challenge) { json(res, 400, { error: 'Passkey request expire ho gaya. Dobara try karo.' }); return; }
       try {
         const { rpID, expectedOrigin } = getPasskeyConfig(req);
         const verification = await webauthn.verifyRegistrationResponse({ response: body.credential, expectedChallenge: challenge.challenge, expectedOrigin, expectedRPID: rpID, requireUserVerification: true });
-        db.prepare('DELETE FROM webauthn_challenges WHERE id=?').run(challenge.id);
+        await db.run('DELETE FROM webauthn_challenges WHERE id=?', challenge.id);
         if (!verification.verified || !verification.registrationInfo) { json(res, 400, { error: 'Passkey register nahi ho paya.' }); return; }
         const info = verification.registrationInfo;
         const credential = info.credential || {
@@ -670,8 +599,8 @@ async function handle(req, res) {
         const credentialId = credentialIdString(credential.id);
         const publicKey = Buffer.from(credential.publicKey).toString('base64url');
         const transports = JSON.stringify(credential.transports || body.credential?.response?.transports || []);
-        db.prepare('INSERT OR REPLACE INTO passkeys(credential_id,user_id,public_key,counter,transports,created_at) VALUES(?,?,?,?,?,?)')
-          .run(credentialId, session.userId, publicKey, Number(credential.counter || 0), transports, nowIso());
+        const saved = await db.run('INSERT INTO passkeys(credential_id,user_id,public_key,counter,transports,created_at) VALUES(?,?,?,?,?,?) ON CONFLICT(credential_id) DO UPDATE SET public_key=excluded.public_key,counter=excluded.counter,transports=excluded.transports WHERE passkeys.user_id=excluded.user_id', credentialId, session.userId, publicKey, Number(credential.counter || 0), transports, nowIso());
+        if (!saved.changes) { json(res, 409, { error: 'Passkey already registered.' }); return; }
         json(res, 201, { ok: true });
       } catch {
         json(res, 400, { error: 'Passkey register nahi ho paya. Is device aur secure HTTPS par dobara try karo.' });
@@ -681,7 +610,7 @@ async function handle(req, res) {
 
     if (pathname === '/api/chats' && req.method === 'GET') {
       if (!authRequired(res, session)) return;
-      const chats = db.prepare('SELECT id,title,mode,created_at,updated_at FROM chats WHERE user_id=? ORDER BY updated_at DESC LIMIT 60').all(session.userId);
+      const chats = await db.all('SELECT id,title,mode,created_at,updated_at FROM chats WHERE user_id=? ORDER BY updated_at DESC LIMIT 60', session.userId);
       json(res, 200, { chats });
       return;
     }
@@ -692,7 +621,7 @@ async function handle(req, res) {
       const title = String(body.title || 'Nayi chat').trim().slice(0, 80) || 'Nayi chat';
       const id = crypto.randomUUID();
       const created = nowIso();
-      db.prepare('INSERT INTO chats(id,user_id,title,mode,created_at,updated_at) VALUES(?,?,?,?,?,?)').run(id, session.userId, title, mode, created, created);
+      await db.run('INSERT INTO chats(id,user_id,title,mode,created_at,updated_at) VALUES(?,?,?,?,?,?)', id, session.userId, title, mode, created, created);
       json(res, 201, { chat: { id, title, mode, created_at: created, updated_at: created } });
       return;
     }
@@ -700,24 +629,24 @@ async function handle(req, res) {
     if (messagesMatch && req.method === 'GET') {
       if (!authRequired(res, session)) return;
       const chatId = messagesMatch[1];
-      const chat = db.prepare('SELECT id FROM chats WHERE id=? AND user_id=?').get(chatId, session.userId);
+      const chat = await db.get('SELECT id FROM chats WHERE id=? AND user_id=?', chatId, session.userId);
       if (!chat) { json(res, 404, { error: 'Chat nahi mila.' }); return; }
-      const messages = db.prepare('SELECT id,role,content,mode,created_at FROM messages WHERE chat_id=? AND user_id=? ORDER BY created_at ASC LIMIT 500').all(chatId, session.userId);
+      const messages = await db.all('SELECT id,role,content,mode,created_at FROM messages WHERE chat_id=? AND user_id=? ORDER BY created_at ASC LIMIT 500', chatId, session.userId);
       json(res, 200, { messages });
       return;
     }
     const deleteChatMatch = pathname.match(/^\/api\/chats\/([0-9a-f-]{36})$/i);
     if (deleteChatMatch && req.method === 'DELETE') {
       if (!authRequired(res, session) || !csrfRequired(req, res, session)) return;
-      db.prepare('DELETE FROM chats WHERE id=? AND user_id=?').run(deleteChatMatch[1], session.userId);
+      await db.run('DELETE FROM chats WHERE id=? AND user_id=?', deleteChatMatch[1], session.userId);
       json(res, 200, { ok: true });
       return;
     }
     if (pathname === '/api/projects' && req.method === 'GET') {
       if (!authRequired(res, session)) return;
-      const projects = db.prepare(`SELECT p.id,p.name,p.description,p.created_at,p.updated_at,
-        (SELECT COUNT(*) FROM project_files f WHERE f.project_id=p.id) AS file_count
-        FROM projects p WHERE p.user_id=? ORDER BY p.updated_at DESC LIMIT 100`).all(session.userId);
+      const projects = await db.all(`SELECT p.id,p.name,p.description,p.created_at,p.updated_at,
+        (SELECT CAST(COUNT(*) AS INTEGER) FROM project_files f WHERE f.project_id=p.id) AS file_count
+        FROM projects p WHERE p.user_id=? ORDER BY p.updated_at DESC LIMIT 100`, session.userId);
       json(res, 200, { projects });
       return;
     }
@@ -727,10 +656,10 @@ async function handle(req, res) {
       const name = String(body.name || '').trim().slice(0, 60);
       const description = String(body.description || '').trim().slice(0, 300);
       if (!name) { json(res, 400, { error: 'Project ka naam likho.' }); return; }
-      const count = db.prepare('SELECT COUNT(*) AS count FROM projects WHERE user_id=?').get(session.userId).count;
+      const count = Number((await db.get('SELECT COUNT(*) AS count FROM projects WHERE user_id=?', session.userId)).count);
       if (count >= 100) { json(res, 429, { error: 'Ek account mein maximum 100 projects ho sakte hain.' }); return; }
       const id = crypto.randomUUID(); const created = nowIso();
-      db.prepare('INSERT INTO projects(id,user_id,name,description,created_at,updated_at) VALUES(?,?,?,?,?,?)').run(id, session.userId, name, description, created, created);
+      await db.run('INSERT INTO projects(id,user_id,name,description,created_at,updated_at) VALUES(?,?,?,?,?,?)', id, session.userId, name, description, created, created);
       json(res, 201, { project: { id, name, description, created_at: created, updated_at: created, file_count: 0 } });
       return;
     }
@@ -739,16 +668,16 @@ async function handle(req, res) {
     if (projectFilesMatch && req.method === 'GET') {
       if (!authRequired(res, session)) return;
       const projectId = projectFilesMatch[1];
-      const project = db.prepare('SELECT id FROM projects WHERE id=? AND user_id=?').get(projectId, session.userId);
+      const project = await db.get('SELECT id FROM projects WHERE id=? AND user_id=?', projectId, session.userId);
       if (!project) { json(res, 404, { error: 'Project nahi mila.' }); return; }
-      const files = db.prepare('SELECT path,content,updated_at FROM project_files WHERE project_id=? AND user_id=? ORDER BY path LIMIT 200').all(projectId, session.userId);
+      const files = await db.all('SELECT path,content,updated_at FROM project_files WHERE project_id=? AND user_id=? ORDER BY path LIMIT 200', projectId, session.userId);
       json(res, 200, { files });
       return;
     }
     if (projectFilesMatch && req.method === 'PUT') {
       if (!authRequired(res, session) || !csrfRequired(req, res, session)) return;
       const projectId = projectFilesMatch[1];
-      const project = db.prepare('SELECT id FROM projects WHERE id=? AND user_id=?').get(projectId, session.userId);
+      const project = await db.get('SELECT id FROM projects WHERE id=? AND user_id=?', projectId, session.userId);
       if (!project) { json(res, 404, { error: 'Project nahi mila.' }); return; }
       const body = await readJson(req);
       const filePath = String(body.path || '').trim().replace(/\\/g, '/');
@@ -757,38 +686,38 @@ async function handle(req, res) {
         json(res, 400, { error: 'File path valid relative path hona chahiye.' }); return;
       }
       if (content.length > 48000) { json(res, 413, { error: 'Ek file maximum 48,000 characters ki ho sakti hai.' }); return; }
-      const existing = db.prepare('SELECT id,length(content) AS size FROM project_files WHERE project_id=? AND user_id=? AND path=?').get(projectId, session.userId, filePath);
-      const totals = db.prepare('SELECT COALESCE(SUM(length(content)),0) AS size,COUNT(*) AS count FROM project_files WHERE project_id=? AND user_id=?').get(projectId, session.userId);
+      const existing = await db.get('SELECT id,length(content) AS size FROM project_files WHERE project_id=? AND user_id=? AND path=?', projectId, session.userId, filePath);
+      const totals = await db.get('SELECT COALESCE(SUM(length(content)),0) AS size,CAST(COUNT(*) AS INTEGER) AS count FROM project_files WHERE project_id=? AND user_id=?', projectId, session.userId);
       const projectedSize = totals.size - Number(existing?.size || 0) + content.length;
       if (!existing && totals.count >= 200) { json(res, 429, { error: 'Ek project mein maximum 200 files ho sakti hain.' }); return; }
       if (projectedSize > 1_000_000) { json(res, 413, { error: 'Project storage limit 1 MB hai.' }); return; }
       const fileId = existing?.id || crypto.randomUUID(); const updated = nowIso();
-      db.prepare(`INSERT INTO project_files(id,project_id,user_id,path,content,updated_at) VALUES(?,?,?,?,?,?)
-        ON CONFLICT(project_id,path) DO UPDATE SET content=excluded.content,updated_at=excluded.updated_at`).run(fileId, projectId, session.userId, filePath, content, updated);
-      db.prepare('UPDATE projects SET updated_at=? WHERE id=? AND user_id=?').run(updated, projectId, session.userId);
+      await db.run(`INSERT INTO project_files(id,project_id,user_id,path,content,updated_at) VALUES(?,?,?,?,?,?)
+        ON CONFLICT(project_id,path) DO UPDATE SET content=excluded.content,updated_at=excluded.updated_at`, fileId, projectId, session.userId, filePath, content, updated);
+      await db.run('UPDATE projects SET updated_at=? WHERE id=? AND user_id=?', updated, projectId, session.userId);
       json(res, 200, { ok: true, path: filePath, updated_at: updated });
       return;
     }
     if (projectFilesMatch && req.method === 'DELETE') {
       if (!authRequired(res, session) || !csrfRequired(req, res, session)) return;
       const projectId = projectFilesMatch[1];
-      const project = db.prepare('SELECT id FROM projects WHERE id=? AND user_id=?').get(projectId, session.userId);
+      const project = await db.get('SELECT id FROM projects WHERE id=? AND user_id=?', projectId, session.userId);
       if (!project) { json(res, 404, { error: 'Project nahi mila.' }); return; }
       const body = await readJson(req);
       const filePath = String(body.path || '').trim().replace(/\\/g, '/');
       if (!filePath) { json(res, 400, { error: 'File path missing.' }); return; }
-      db.prepare('DELETE FROM project_files WHERE project_id=? AND user_id=? AND path=?').run(projectId, session.userId, filePath);
+      await db.run('DELETE FROM project_files WHERE project_id=? AND user_id=? AND path=?', projectId, session.userId, filePath);
       json(res, 200, { ok: true });
       return;
     }
     if (projectMatch && req.method === 'DELETE') {
       if (!authRequired(res, session) || !csrfRequired(req, res, session)) return;
-      db.prepare('DELETE FROM projects WHERE id=? AND user_id=?').run(projectMatch[1], session.userId);
+      await db.run('DELETE FROM projects WHERE id=? AND user_id=?', projectMatch[1], session.userId);
       json(res, 200, { ok: true });
       return;
     }
     if (pathname === '/api/voice/tts' && req.method === 'POST') {
-      const session = getSession(req);
+      const session = await getSession(req);
       if (!authRequired(res, session) || !csrfRequired(req, res, session)) return;
       if (!rateRequired(`voice-tts:${session.userId}`, 20, 60_000, res)) return;
       const body = await readJson(req);
@@ -882,9 +811,9 @@ async function handle(req, res) {
       const chatId = String(body.chatId ?? '');
       const mode = MODES.has(body.mode) ? body.mode : 'personal';
       if (!message || message.length > 20000) { json(res, 400, { error: 'Message 1–20000 characters ka hona chahiye.' }); return; }
-      const chat = db.prepare('SELECT id,title FROM chats WHERE id=? AND user_id=?').get(chatId, session.userId);
+      const chat = await db.get('SELECT id,title FROM chats WHERE id=? AND user_id=?', chatId, session.userId);
       if (!chat) { json(res, 404, { error: 'Chat nahi mila. Nayi chat shuru karo.' }); return; }
-      const history = db.prepare('SELECT role,content FROM messages WHERE chat_id=? ORDER BY created_at DESC LIMIT 4').all(chatId).reverse();
+      const history = (await db.all('SELECT role,content FROM messages WHERE chat_id=? AND user_id=? ORDER BY created_at DESC LIMIT 4', chatId, session.userId)).reverse();
       let reply;
       try { reply = await askAI(message, history, mode); }
       catch (error) {
@@ -895,17 +824,16 @@ async function handle(req, res) {
       const created = nowIso();
       const userMessageId = crypto.randomUUID();
       const assistantMessageId = crypto.randomUUID();
-      db.exec('BEGIN IMMEDIATE');
-      try {
-        db.prepare('INSERT INTO messages(id,chat_id,user_id,role,content,mode,created_at) VALUES(?,?,?,?,?,?,?)').run(userMessageId, chatId, session.userId, 'user', message, mode, created);
-        db.prepare('INSERT INTO messages(id,chat_id,user_id,role,content,mode,created_at) VALUES(?,?,?,?,?,?,?)').run(assistantMessageId, chatId, session.userId, 'assistant', reply, mode, new Date(Date.now() + 1).toISOString());
+      const assistantCreated = new Date(Date.now() + 1).toISOString();
+      await db.transaction(async tx => {
+        await tx.run('INSERT INTO messages(id,chat_id,user_id,role,content,mode,created_at) VALUES(?,?,?,?,?,?,?)', userMessageId, chatId, session.userId, 'user', message, mode, created);
+        await tx.run('INSERT INTO messages(id,chat_id,user_id,role,content,mode,created_at) VALUES(?,?,?,?,?,?,?)', assistantMessageId, chatId, session.userId, 'assistant', reply, mode, assistantCreated);
         const title = chat.title === 'Nayi chat' ? message.slice(0, 56) : chat.title;
-        db.prepare('UPDATE chats SET title=?,mode=?,updated_at=? WHERE id=? AND user_id=?').run(title, mode, new Date(Date.now() + 1).toISOString(), chatId, session.userId);
-        db.exec('COMMIT');
-      } catch (error) { db.exec('ROLLBACK'); throw error; }
+        await tx.run('UPDATE chats SET title=?,mode=?,updated_at=? WHERE id=? AND user_id=?', title, mode, assistantCreated, chatId, session.userId);
+      });
       json(res, 200, { reply, messages: [
         { id: userMessageId, role: 'user', content: message, mode, created_at: created },
-        { id: assistantMessageId, role: 'assistant', content: reply, mode, created_at: new Date(Date.now() + 1).toISOString() }
+        { id: assistantMessageId, role: 'assistant', content: reply, mode, created_at: assistantCreated }
       ] });
       return;
     }
@@ -925,5 +853,5 @@ const server = http.createServer((req, res) => {
 });
 server.listen(PORT, '0.0.0.0', () => console.log(`UJ AI server listening on ${server.address().port}`));
 
-process.on('SIGTERM', () => { server.close(() => { db.close(); process.exit(0); }); });
-process.on('SIGINT', () => { server.close(() => { db.close(); process.exit(0); }); });
+process.on('SIGTERM', () => { server.close(() => { db.close().then(() => process.exit(0), () => process.exit(1)); }); });
+process.on('SIGINT', () => { server.close(() => { db.close().then(() => process.exit(0), () => process.exit(1)); }); });
