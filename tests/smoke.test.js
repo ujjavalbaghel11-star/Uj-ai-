@@ -333,3 +333,125 @@ test('Google sign-in remains explicitly unavailable until OAuth is implemented',
   const start = await fetch(`${localBase}/api/auth/google`, { redirect: 'manual' });
   assert.equal(start.status, 503);
 });
+
+test('SQLite account and chat history survive a server process restart when the same DB file is reused', async t => {
+  const temp = fs.mkdtempSync(path.join(os.tmpdir(), 'ujai-restart-test-'));
+  const dbFile = path.join(temp, 'persistent.sqlite');
+  let port = await freePort();
+  let base = `http://127.0.0.1:${port}`;
+  let app;
+  let logs = '';
+  let cookie = '';
+  let csrf = '';
+
+  async function startServer() {
+    app = spawn(process.execPath, ['server.js'], {
+      cwd: ROOT,
+      env: { PATH: process.env.PATH, PORT: String(port), NODE_ENV: 'test', DB_PATH: dbFile, PUBLIC_ORIGIN: base },
+      stdio: ['ignore', 'pipe', 'pipe']
+    });
+    app.stdout.on('data', chunk => { logs += chunk.toString(); });
+    app.stderr.on('data', chunk => { logs += chunk.toString(); });
+    let ready = false;
+    for (let i = 0; i < 80; i++) {
+      try {
+        const response = await fetch(`${base}/api/health`);
+        if (response.ok) { ready = true; break; }
+      } catch {}
+      await new Promise(resolve => setTimeout(resolve, 100));
+    }
+    assert.equal(ready, true, `server did not start. Logs: ${logs}`);
+  }
+  async function stopServer() {
+    if (!app || app.exitCode !== null || app.signalCode !== null) return;
+    const stopping = app;
+    const exited = new Promise(resolve => stopping.once('exit', (code, signal) => resolve({ code, signal })));
+    stopping.kill('SIGTERM');
+    const timeout = setTimeout(() => stopping.kill('SIGKILL'), 5000);
+    try {
+      const { code, signal } = await exited;
+      assert.equal(signal, null, 'server must stop gracefully, not time out');
+      assert.equal(code, 0, 'server must exit successfully before restart');
+    } finally {
+      clearTimeout(timeout);
+    }
+  }
+  async function call(route, options = {}) {
+    const headers = { ...(options.headers || {}) };
+    if (cookie) headers.Cookie = cookie;
+    if (options.body !== undefined) headers['Content-Type'] = 'application/json';
+    if (csrf && options.method && options.method !== 'GET') headers['X-CSRF-Token'] = csrf;
+    const response = await fetch(`${base}${route}`, {
+      method: options.method || 'GET', headers,
+      body: options.body === undefined ? undefined : JSON.stringify(options.body)
+    });
+    const data = await response.json().catch(() => ({}));
+    const setCookie = response.headers.get('set-cookie');
+    if (setCookie) cookie = setCookie.split(';')[0];
+    if (data.csrfToken) csrf = data.csrfToken;
+    return { response, data };
+  }
+
+  t.after(async () => {
+    try { await stopServer(); } finally {
+      fs.rmSync(temp, { recursive: true, force: true });
+    }
+  });
+
+  await startServer();
+  const registered = await call('/api/auth/register', {
+    method: 'POST',
+    body: { email: 'restart@example.com', password: 'Restart-test-password-123' }
+  });
+  assert.equal(registered.response.status, 201, JSON.stringify(registered.data));
+  const pinSet = await call('/api/auth/pin/set', { method: 'POST', body: { pin: '482916' } });
+  assert.equal(pinSet.response.status, 200, JSON.stringify(pinSet.data));
+  const created = await call('/api/chats', { method: 'POST', body: { mode: 'personal' } });
+  assert.equal(created.response.status, 201, JSON.stringify(created.data));
+  const chatId = created.data.chat.id;
+  // Use a deterministic built-in greeting, not a live provider-dependent prompt.
+  const sent = await call('/api/chat', { method: 'POST', body: { chatId, message: 'Namaste', mode: 'personal' } });
+  assert.equal(sent.response.status, 200, JSON.stringify(sent.data));
+  const beforeRestart = await call(`/api/chats/${chatId}/messages`);
+  assert.equal(beforeRestart.response.status, 200);
+  assert.equal(beforeRestart.data.messages.length, 2);
+  assert.equal(beforeRestart.data.messages[0].content, 'Namaste');
+  assert.equal(beforeRestart.data.messages[1].content, sent.data.reply);
+
+  await stopServer();
+  cookie = '';
+  csrf = '';
+  port = await freePort();
+  base = `http://127.0.0.1:${port}`;
+  await startServer();
+
+  const signedIn = await call('/api/auth/login', {
+    method: 'POST',
+    body: { email: 'restart@example.com', password: 'Restart-test-password-123' }
+  });
+  assert.equal(signedIn.response.status, 200, JSON.stringify(signedIn.data));
+  const restored = await call(`/api/chats/${chatId}/messages`);
+  assert.equal(restored.response.status, 200, JSON.stringify(restored.data));
+  assert.deepEqual(restored.data.messages, beforeRestart.data.messages, 'both messages, IDs and timestamps should survive restart unchanged');
+  const chats = await call('/api/chats');
+  assert.equal(chats.response.status, 200);
+  assert.ok(chats.data.chats.some(chat => chat.id === chatId), 'chat must remain visible after a fresh sign-in');
+  const pinStatus = await call('/api/auth/pin/status');
+  assert.equal(pinStatus.response.status, 200);
+  assert.equal(pinStatus.data.enabled, true);
+  const pinVerified = await call('/api/auth/pin/verify', { method: 'POST', body: { pin: '482916' } });
+  assert.equal(pinVerified.response.status, 200);
+
+  // A new account must not be able to read the preserved chat by its ID.
+  assert.equal((await call('/api/auth/logout', { method: 'POST', body: {} })).response.status, 200);
+  cookie = '';
+  csrf = '';
+  const other = await call('/api/auth/register', {
+    method: 'POST', body: { email: 'restart-other@example.com', password: 'Other-test-password-123' }
+  });
+  assert.equal(other.response.status, 201);
+  const otherChats = await call('/api/chats');
+  assert.equal(otherChats.response.status, 200);
+  assert.deepEqual(otherChats.data.chats, []);
+  assert.equal((await call(`/api/chats/${chatId}/messages`)).response.status, 404);
+});
