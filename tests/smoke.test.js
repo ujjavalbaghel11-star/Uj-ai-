@@ -196,6 +196,15 @@ async function request(route, options = {}) {
 
   const login = await request('/api/auth/login', { method: 'POST', csrf: false, body: { email: 'tester@example.com', password: 'A-strong-test-pass-123' } });
   assert.equal(login.response.status, 200);
+  // A new device's cookie must not unlock a PIN-protected account by itself.
+  assert.equal((await request('/api/auth/pin/status')).data.unlocked, false);
+  assert.equal((await request('/api/chats')).response.status, 403);
+  assert.equal((await request('/api/chat', { method: 'POST', body: { chatId, message: 'Namaste' } })).response.status, 403);
+  assert.equal((await request('/api/projects')).response.status, 403);
+  assert.equal((await request('/api/auth/pin/set', { method: 'POST', body: { pin: '111111' } })).response.status, 403);
+  assert.equal((await request('/api/auth/pin/verify', { method: 'POST', body: { pin: '111111' } })).response.status, 401);
+  assert.equal((await request('/api/auth/pin/verify', { method: 'POST', body: { pin: '482916' } })).response.status, 200);
+  assert.equal((await request('/api/auth/pin/status')).data.unlocked, true);
   const syncedChats = await request('/api/chats');
   assert.equal(syncedChats.response.status, 200);
   assert.equal(syncedChats.data.chats.length, 5);

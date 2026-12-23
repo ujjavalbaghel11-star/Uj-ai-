@@ -1,6 +1,7 @@
 const $ = (selector, root = document) => root.querySelector(selector);
 const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];
 const API_BASE = String(window.UJ_API_BASE || '').replace(/\/+$/, '');
+const supportsPasskeys = !API_BASE && window.isSecureContext && Boolean(window.PublicKeyCredential && navigator.credentials);
 const apiUrl = path => API_BASE ? `${API_BASE}${path}` : path;
 let csrfToken = '';
 let authMode = 'login';
@@ -48,6 +49,14 @@ async function api(path, options = {}) {
     csrfToken = session.csrfToken;
     headers['X-CSRF-Token'] = csrfToken;
     ({ response, data } = await send());
+  }
+  if (response.status === 403 && data.code === 'PIN_REQUIRED') {
+    // A PIN was enabled or changed on another device. Hide private data now.
+    showAuth();
+    $('#chatMessages').replaceChildren();
+    $('#chatList').replaceChildren();
+    currentChatId = null;
+    window.location.reload();
   }
   if (!response.ok) throw new Error(data.error || `Request failed (${response.status})`);
   return data;
@@ -130,6 +139,7 @@ function renderMessages(messages) {
 }
 async function loadChats(preferredId = currentChatId) {
   const data = await api('/api/chats');
+  if (preferredId !== null && preferredId !== currentChatId) return data.chats;
   const list = $('#chatList');
   list.replaceChildren();
   for (const chat of data.chats) {
@@ -164,11 +174,21 @@ async function openChat(id, mode = 'personal') {
 }
 async function loadMessages() {
   if (!currentChatId) return;
-  const data = await api(`/api/chats/${encodeURIComponent(currentChatId)}/messages`);
-  renderMessages(data.messages);
+  const requestedId = currentChatId;
+  const data = await api(`/api/chats/${encodeURIComponent(requestedId)}/messages`);
+  if (requestedId === currentChatId) renderMessages(data.messages);
+}
+async function refreshChats() {
+  if (!currentChatId || $('#sendButton').disabled) return;
+  const requestedId = currentChatId;
+  const chats = await loadChats(requestedId);
+  if (requestedId !== currentChatId || $('#sendButton').disabled) return;
+  if (chats.some(chat => chat.id === requestedId)) await loadMessages();
+  else if (chats.length) await openChat(chats[0].id, chats[0].mode);
+  else await createChat(currentMode);
 }
 function updateModeButtons() {
-  $('[data-mode]').forEach(button => button.classList.toggle('active', button.dataset.mode === currentMode));
+  $$('[data-mode]').forEach(button => button.classList.toggle('active', button.dataset.mode === currentMode));
   const hints = { personal: 'UJ AI से कुछ भी पूछें…', nursing: 'Nursing Study के बारे में पूछें…', coding: 'Code या programming के बारे में पूछें…', cybersecurity: 'Cybersecurity, networking या logs के बारे में पूछें…', folax: 'Folax Mode में कुछ भी पूछें…', jarvis: 'UJ JARVIS से बात करें…' };
   $('#messageInput').placeholder = hints[currentMode] || hints.personal;
   const isJarvis = currentMode === 'jarvis';
@@ -192,7 +212,7 @@ function updateModeButtons() {
 }
 async function enterApp(user) {
   const pinState = await api('/api/auth/pin/status');
-  if (pinState.enabled) {
+  if (pinState.enabled && !pinState.unlocked) {
     let unlocked = false;
     for (let attempt = 0; attempt < 5 && !unlocked; attempt++) {
       const entered = window.prompt('UJ AI App PIN डालें (6–12 digits):');
@@ -213,14 +233,14 @@ async function enterApp(user) {
   const dashboardSystem = $('#dashboardSystemStatus');
   if (dashboardSystem) dashboardSystem.textContent = health.coreReady ? 'CORE ONLINE' : 'CORE OFFLINE';
   $('#googleLogin').hidden = !health.googleSignInAvailable;
-  $('#passkeyLogin').hidden = !health.passkeysAvailable || !window.PublicKeyCredential;
-  $('#addPasskey').hidden = !health.passkeysAvailable || !window.PublicKeyCredential;
+  $('#passkeyLogin').hidden = !health.passkeysAvailable || !supportsPasskeys;
+  $('#addPasskey').hidden = !health.passkeysAvailable || !supportsPasskeys;
   const chats = await loadChats(null);
   if (chats.length) await openChat(chats[0].id, chats[0].mode);
   else await createChat('personal');
   clearInterval(refreshTimer);
   refreshTimer = setInterval(() => {
-    if (!document.hidden && currentChatId) loadMessages().catch(() => {});
+    if (!document.hidden && currentChatId) refreshChats().catch(() => {});
   }, 60000);
 }
 
@@ -290,7 +310,7 @@ $('#resetForm').addEventListener('submit', async event => {
   finally { $('#resetSubmit').disabled = false; }
 });
 $('#passkeyLogin').addEventListener('click', async () => {
-  if (!window.PublicKeyCredential || !navigator.credentials) { setAuthStatus('Is browser mein passkey supported nahi hai. Password se sign in karein.'); return; }
+  if (!supportsPasskeys) { setAuthStatus('Is browser mein passkey supported nahi hai. Password se sign in karein.'); return; }
   const email = $('#email').value.trim();
   if (!email) { setAuthStatus('Pehle apna email enter karein.'); return; }
   $('#passkeyLogin').disabled = true;
@@ -318,7 +338,7 @@ $('#setPin').addEventListener('click', async () => {
 });
 
 $('#addPasskey').addEventListener('click', async () => {
-  if (!window.PublicKeyCredential || !navigator.credentials) { setStatus('Is browser mein passkey supported nahi hai.'); return; }
+  if (!supportsPasskeys) { setStatus('Is browser mein passkey supported nahi hai.'); return; }
   $('#addPasskey').disabled = true;
   try {
     const start = await api('/api/auth/passkey/register/options', { method: 'POST', body: {} });
@@ -332,6 +352,10 @@ $('#logout').addEventListener('click', async () => {
   try { await api('/api/auth/logout', { method: 'POST', body: {} }); } catch {}
   csrfToken = '';
   currentChatId = null;
+  stopListening();
+  stopVoiceOutput();
+  $('#chatMessages').replaceChildren();
+  $('#chatList').replaceChildren();
   showAuth();
   setAuthStatus('Aap sign out ho gaye.');
 });
@@ -795,7 +819,7 @@ $('#voiceConversation').addEventListener('click', () => {
   setStatus('🎧 बातचीत चालू है। बोलें; आपका सवाल भेजकर जवाब आवाज़ में सुनाऊँगा। रोकने के लिए ⏹ दबाएँ।');
   startListening({ autoSend: true });
 });
-$('#wakeButton').addEventListener('click', () => {
+$('#wakeButton')?.addEventListener('click', () => {
   if (voiceConversationActive) { stopListening(); return; }
   if (!SpeechRecognition && !(getNativeSpeechRecognition() && window.Capacitor?.isNativePlatform?.())) {
     setStatus('इस device में voice recognition उपलब्ध नहीं है। Keyboard से लिख सकते हैं।', 'error');
@@ -937,7 +961,7 @@ function restoreSavedTheme() {
     if (preset && UJ_THEME_PRESETS[preset]) applyThemePreset(preset, false);
   } catch {}
 }
-$('[data-theme-preset]').forEach(button => button.addEventListener('click', () => applyThemePreset(button.dataset.themePreset)));
+$$('[data-theme-preset]').forEach(button => button.addEventListener('click', () => applyThemePreset(button.dataset.themePreset)));
 $('#generateTheme')?.addEventListener('click', () => {
   const prompt = ($('#themePrompt').value || '').trim().toLowerCase();
   if (!prompt) { $('#themeStatus').textContent = 'पहले Theme का नाम या आइडिया लिखें।'; return; }
@@ -1032,7 +1056,7 @@ async function bootstrap() {
     if (!data.authenticated) {
       const health = await api('/api/health');
       $('#googleLogin').hidden = !health.googleSignInAvailable;
-      $('#passkeyLogin').hidden = !health.passkeysAvailable || !window.PublicKeyCredential;
+      $('#passkeyLogin').hidden = !health.passkeysAvailable || !supportsPasskeys;
       showAuth();
       if (googleAuthResult === 'failed') setAuthStatus('Google sign-in complete nahi hua. Dobara try karein ya password se sign in karein.');
       return;
@@ -1044,7 +1068,7 @@ async function bootstrap() {
     setAuthStatus('Server se connection nahi ho paya. Hosted app URL aur backend check karein.');
   }
 }
-if ('serviceWorker' in navigator) window.addEventListener('load', () => navigator.serviceWorker.register('/sw.js').catch(() => {}));
+if (!API_BASE && 'serviceWorker' in navigator) window.addEventListener('load', () => navigator.serviceWorker.register('/sw.js').catch(() => {}));
 window.addEventListener('beforeinstallprompt', event => {
   event.preventDefault();
   installPrompt = event;
@@ -1058,6 +1082,6 @@ $('#installApp').addEventListener('click', async () => {
   $('#installApp').hidden = true;
 });
 document.addEventListener('visibilitychange', () => {
-  if (!document.hidden && csrfToken && currentChatId) loadMessages().catch(() => {});
+  if (!document.hidden && csrfToken && currentChatId) refreshChats().catch(() => {});
 });
 bootstrap();

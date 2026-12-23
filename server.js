@@ -153,6 +153,11 @@ db.exec(`
   CREATE INDEX IF NOT EXISTS project_files_project_idx ON project_files(project_id, path);
 `);
 
+// Existing SQLite installations gain a session-scoped PIN unlock marker.
+if (!db.prepare('PRAGMA table_info(sessions)').all().some(column => column.name === 'pin_verified_at')) {
+  db.exec('ALTER TABLE sessions ADD COLUMN pin_verified_at TEXT');
+}
+
 let webauthn = null;
 try {
   webauthn = await import('@simplewebauthn/server');
@@ -235,14 +240,16 @@ function clearSessionCookie(req, res) {
 function getSession(req) {
   const token = parseCookies(req.headers.cookie)[COOKIE_NAME];
   if (!token) return null;
-  const row = db.prepare(`SELECT s.token_hash, s.user_id, s.csrf_token, s.expires_at, u.email
+  const row = db.prepare(`SELECT s.token_hash, s.user_id, s.csrf_token, s.expires_at, s.pin_verified_at, u.email,
+      EXISTS(SELECT 1 FROM user_pins p WHERE p.user_id=s.user_id) AS pin_enabled
     FROM sessions s JOIN users u ON u.id=s.user_id WHERE s.token_hash=?`).get(sha256(token));
   if (!row) return null;
   if (Date.parse(row.expires_at) <= Date.now()) {
     db.prepare('DELETE FROM sessions WHERE token_hash=?').run(row.token_hash);
     return null;
   }
-  return { userId: row.user_id, email: row.email, csrfToken: row.csrf_token };
+  return { userId: row.user_id, email: row.email, csrfToken: row.csrf_token, tokenHash: row.token_hash,
+    pinEnabled: Boolean(row.pin_enabled), pinUnlocked: !row.pin_enabled || Boolean(row.pin_verified_at) };
 }
 function requireCsrf(req, session) {
   return safeEqual(req.headers['x-csrf-token'], session.csrfToken);
@@ -460,6 +467,16 @@ async function handle(req, res) {
       return;
     }
     if (req.method !== 'GET' && !originAllowed(req)) { json(res, 403, { error: 'Cross-site request blocked. Check that PUBLIC_ORIGIN exactly matches the deployed app URL, including https:// and the hostname.' }); return; }
+    // Apply the PIN gate to all protected data routes, including future additions.
+    const requestSession = getSession(req);
+    const lockedRoutes = new Set([
+      '/api/health', '/api/auth/session', '/api/auth/google', '/api/auth/login',
+      '/api/auth/register', '/api/auth/logout', '/api/auth/pin/status', '/api/auth/pin/verify',
+      '/api/auth/passkey/login/options', '/api/auth/passkey/login/verify'
+    ]);
+    if (requestSession && !requestSession.pinUnlocked && !lockedRoutes.has(pathname)) {
+      json(res, 403, { error: 'App PIN se account unlock karein.', code: 'PIN_REQUIRED' }); return;
+    }
     if (pathname === '/api/health' && req.method === 'GET') {
       const aiReady = Boolean(process.env.GEMINI_API_KEY || process.env.OPENAI_API_KEY || (process.env.META_API_KEY && process.env.META_BASE_URL && process.env.META_MODEL));
       json(res, 200, { ok: true, app: 'UJ AI', version: '3.2.19', coreReady: true, localCoreReady: true, modelIndependent: false, aiReady, geminiReady: Boolean(process.env.GEMINI_API_KEY), openaiReady: Boolean(process.env.OPENAI_API_KEY), imageGenerationReady: Boolean(process.env.OPENAI_API_KEY), voiceTtsReady: Boolean(HEYGEN_API_KEY || KOKORO_TTS_URL), heygenTtsReady: Boolean(HEYGEN_API_KEY), kokoroTtsReady: Boolean(KOKORO_TTS_URL), passkeysAvailable: Boolean(webauthn), googleSignInAvailable: false, googleSearchReady: Boolean(process.env.GEMINI_API_KEY) });
@@ -549,8 +566,7 @@ async function handle(req, res) {
     if (pathname === '/api/auth/pin/status' && req.method === 'GET') {
       const session = getSession(req);
       if (!authRequired(res, session)) return;
-      const row = db.prepare('SELECT user_id FROM user_pins WHERE user_id=?').get(session.userId);
-      json(res, 200, { enabled: Boolean(row) });
+      json(res, 200, { enabled: session.pinEnabled, unlocked: session.pinUnlocked });
       return;
     }
     if (pathname === '/api/auth/pin/set' && req.method === 'POST') {
@@ -562,8 +578,15 @@ async function handle(req, res) {
       if (!/^\d{6,12}$/.test(pin)) { json(res, 400, { error: 'PIN 6 se 12 digits ka hona chahiye.' }); return; }
       const salt = crypto.randomBytes(16).toString('hex');
       const hash = passwordHash(pin, salt);
-      db.prepare('INSERT INTO user_pins(user_id,salt,pin_hash,updated_at) VALUES(?,?,?,?) ON CONFLICT(user_id) DO UPDATE SET salt=excluded.salt,pin_hash=excluded.pin_hash,updated_at=excluded.updated_at')
-        .run(session.userId, salt, hash, nowIso());
+      db.exec('BEGIN');
+      try {
+        db.prepare('INSERT INTO user_pins(user_id,salt,pin_hash,updated_at) VALUES(?,?,?,?) ON CONFLICT(user_id) DO UPDATE SET salt=excluded.salt,pin_hash=excluded.pin_hash,updated_at=excluded.updated_at')
+          .run(session.userId, salt, hash, nowIso());
+        // Changing or enabling PIN invalidates other devices' prior unlocks.
+        db.prepare('UPDATE sessions SET pin_verified_at=NULL WHERE user_id=?').run(session.userId);
+        db.prepare('UPDATE sessions SET pin_verified_at=? WHERE token_hash=?').run(nowIso(), session.tokenHash);
+        db.exec('COMMIT');
+      } catch (error) { db.exec('ROLLBACK'); throw error; }
       json(res, 200, { ok: true });
       return;
     }
@@ -576,6 +599,7 @@ async function handle(req, res) {
       const row = db.prepare('SELECT salt,pin_hash FROM user_pins WHERE user_id=?').get(session.userId);
       const valid = row && /^\d{6,12}$/.test(pin) && safeEqual(passwordHash(pin, row.salt), row.pin_hash);
       if (!valid) { json(res, 401, { error: 'PIN sahi nahi hai.' }); return; }
+      db.prepare('UPDATE sessions SET pin_verified_at=? WHERE token_hash=?').run(nowIso(), session.tokenHash);
       json(res, 200, { ok: true });
       return;
     }

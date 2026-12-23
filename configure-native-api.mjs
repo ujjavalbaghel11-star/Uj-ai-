@@ -17,8 +17,8 @@ if (url.protocol !== 'https:' || url.username || url.password || url.search || u
   console.error('UJ_API_BASE_URL must be an HTTPS origin only (no credentials, path, query or fragment).');
   process.exit(1);
 }
-const output = process.env.UJ_RUNTIME_CONFIG_OUTPUT || path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../public/runtime-config.js');
-const content = `window.UJ_RUNTIME_CONFIG = Object.freeze({ apiBaseUrl: ${JSON.stringify(url.origin)}, nativeApp: true });\n`;
+const output = process.env.UJ_API_CONFIG_OUTPUT || path.resolve(path.dirname(fileURLToPath(import.meta.url)), 'public/app-config.js');
+const content = `window.UJ_API_BASE = ${JSON.stringify(url.origin)};\n`;
 fs.mkdirSync(path.dirname(output), { recursive: true });
 fs.writeFileSync(output, content, { mode: 0o644 });
 console.log(`Configured native UJ AI API origin: ${url.origin}`);
