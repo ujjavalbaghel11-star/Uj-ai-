@@ -1,7 +1,7 @@
 # UJ AI Cross-Platform — Development Status
 
-Project version: 3.2.12
-Updated: 2026-11-18
+Project version: 3.2.19
+Updated: 2026-12-25
 
 ## v3.2.12 — Original chat background patch
 - Added the exact original `public/images/uj-background.png` asset from the saved background patch; image bytes were copied unchanged.
