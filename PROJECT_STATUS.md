@@ -206,3 +206,12 @@ Current project package version: 3.2.7.
 - Updated package, health endpoint, Android version metadata, and PWA cache to 3.2.17.
 - Automated tests cover project creation, file persistence, path traversal rejection, listing and deletion.
 - GitHub OAuth/repository sync is not connected yet; it requires a GitHub authorization flow and registered OAuth app configuration. APK is not built because Android SDK/Gradle tooling is not installed in this environment. For actual cloud durability, deploy the server with a persistent database volume.
+
+
+## 2026-12-25 — PWA offline-cache reliability
+- Updated `public/sw.js` to wait for successful cache writes with `event.waitUntil()`, avoiding premature service-worker termination during asset caching.
+- Restricted the offline app-shell fallback to navigation requests. Missing JavaScript, CSS, and image assets now return a network error instead of receiving `index.html` with an incorrect content type.
+- Kept cross-origin requests and all `/api/` requests outside the service-worker cache.
+- Added `tests/service-worker.test.js` for navigation fallback, missing-asset behavior, and cache-write lifetime; included it in `npm test`.
+- These tests have been committed but have not yet been reported as passing. GitHub Actions run 51733910697 was queued when checked; its result must be reviewed before claiming verification.
+- No production deployment, APK, iOS build, or real-device browser test is claimed.
