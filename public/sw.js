@@ -1,9 +1,9 @@
-const CACHE_NAME = 'uj-ai-shell-v5-avatar-assets-1';
+const CACHE_NAME = 'uj-ai-shell-v5-device-doctor-1';
 const APP_SHELL = [
   '/',
   '/index.html',
   '/app.css',
-  '/app.js',
+  '/app.js',\n  '/device-doctor.js',
   '/uj-avatar.js',
   '/uj-background.js',
   '/jarvis-voice.js',
