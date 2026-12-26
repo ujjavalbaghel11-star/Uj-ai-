@@ -194,3 +194,11 @@ UJ AI can use a self-hosted Kokoro TTS server instead of HeyGen. Set `KOKORO_TTS
 - This is guided help only: it does not scan hardware, run repairs, or restore an iPhone from an Android phone.
 - Added in `public/device-doctor.js` and loaded by `public/index.html`.
 - Branch: `feature/uj-device-doctor`. Not merged or deployed; run the project checks and test on Android/iPhone before release.
+
+
+### Device Doctor interactive flow update
+- Replaced the static advice panel with a step-by-step troubleshooting flow for iPhone and Android: select device/issue, move through ordered steps, and report resolved/not resolved.
+- Device Doctor now dispatches a structured report into the existing authenticated UJ AI chat send path, so the configured AI provider can continue the conversation using the selected issue and progress.
+- The report includes browser user-agent/platform strings for context; this is not a hardware diagnostic and does not read private device data.
+- The service-worker cache was versioned and the new script added to the app shell.
+- Automated CI and real-device verification are still required before merge/deployment.
