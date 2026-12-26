@@ -185,3 +185,12 @@ A dedicated JARVIS chat mode is now available in the mode row. It has its own se
 
 ## Kokoro voice engine (optional self-hosted)
 UJ AI can use a self-hosted Kokoro TTS server instead of HeyGen. Set `KOKORO_TTS_URL` in the server environment to the base URL of an OpenAI-compatible Kokoro server (or its `/v1/audio/speech` endpoint). If that server requires a bearer token, set `KOKORO_TTS_API_KEY`. Hindi UJ uses `hf_alpha`; Hindi JARVIS uses `hm_omega`. For English, UJ uses `af_bella` and JARVIS uses `am_michael`. When Kokoro is not configured or unavailable, the app falls back to Android/browser TTS. Kokoro model hosting requires compute and storage; this repository integration does not itself provision or pay for a model host. HeyGen is no longer called by the app's speech path.
+
+
+## UJ AI Device Doctor (feature branch)
+- Added a guided Device Doctor panel for common iPhone and Android troubleshooting topics.
+- Provides non-invasive, device-specific steps for boot loops, Recovery Mode, charging, overheating, microphone and network issues.
+- Warns before data-erasing actions and does not offer Activation Lock/account-lock bypasses.
+- This is guided help only: it does not scan hardware, run repairs, or restore an iPhone from an Android phone.
+- Added in `public/device-doctor.js` and loaded by `public/index.html`.
+- Branch: `feature/uj-device-doctor`. Not merged or deployed; run the project checks and test on Android/iPhone before release.
