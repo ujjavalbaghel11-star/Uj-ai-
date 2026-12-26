@@ -1060,4 +1060,13 @@ $('#installApp').addEventListener('click', async () => {
 document.addEventListener('visibilitychange', () => {
   if (!document.hidden && csrfToken && currentChatId) loadMessages().catch(() => {});
 });
+// Device Doctor handoff: send its structured troubleshooting report through the same authenticated AI chat path.
+window.addEventListener('uj-device-doctor-ask', event => {
+  const message = String(event?.detail?.message || '').trim();
+  if (message) {
+    const input = document.querySelector('#messageInput');
+    if (input) input.value = message;
+    sendMessage(message).catch(() => {});
+  }
+});
 bootstrap();
