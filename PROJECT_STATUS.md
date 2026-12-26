@@ -1,6 +1,24 @@
 # UJ AI Cross-Platform — Development Status
 
 Project version: 3.2.19
+Updated: 2026-12-26
+
+## 2026-12-26 — Android debug build verified
+- GitHub Actions run #393 completed successfully for branch `fix/package-version-sync-20261224`, head commit `3794a9c16d557c60c9e6a4df61c58948566ee32b`.
+- All listed workflow steps completed successfully: dependency install, project syntax checks, automated tests, Java setup, Android SDK setup, Capacitor Android sync, debug APK build, and artifact upload.
+- Uploaded artifact: `uj-ai-debug-apk` (artifact ID `17828556921`, 5,928,240 bytes; SHA-256 `19f22195ffab95dd241b2df77259372a2087787c2ee03bf69fcca4293b795c72`). Artifact expiry: 2027-03-25.
+- This verifies a CI-generated debug APK artifact, not a release-signed APK, Play Store release, installation on a physical phone, or device compatibility.
+- No production deployment or merge was performed.
+
+## 2026-12-26 — PWA and Capacitor compatibility review
+- Confirmed the web entry point links `/manifest.webmanifest`; the manifest declares app identity, start URL, scope, standalone display, Hindi locale, and 192/512 PNG icons.
+- Confirmed the service worker excludes authenticated `/api/` traffic and cross-origin requests from its cache and uses the app shell only for offline navigations.
+- Capacitor dependencies remain on major version 7. Capacitor 9 is available, but its current requirements include Node 24, Xcode 27, and Android Studio 2026.1.4. The current project workflow uses Node 22; a major upgrade without updating and validating the build matrix would be unsafe. Keep v7 until a dedicated compatibility migration is prepared and tested.
+- PWA installation still requires HTTPS (or localhost during development) and successfully served icon assets. No live production URL or cross-device installation test is verified in this run.
+
+# UJ AI Cross-Platform — Development Status
+
+Project version: 3.2.19
 Updated: 2026-12-25
 
 ## v3.2.12 — Original chat background patch
