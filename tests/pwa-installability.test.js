@@ -9,9 +9,9 @@ const publicDir = path.join(root, 'public');
 
 test('PWA entry point declares the web manifest and iOS home-screen icon', () => {
   const html = fs.readFileSync(path.join(publicDir, 'index.html'), 'utf8');
-  assert.match(html, /<html\\s+lang=["']hi["']/i);
-  assert.match(html, /<link\\s+rel=["']manifest["']\\s+href=["']\\/manifest\\.webmanifest["']/i);
-  assert.match(html, /<link\\s+rel=["']apple-touch-icon["']\\s+href=["']\\/icon-192\\.png["']/i);
+  assert.ok(html.includes('<html lang="hi">'));
+  assert.ok(html.includes('<link rel="manifest" href="/manifest.webmanifest">'));
+  assert.ok(html.includes('<link rel="apple-touch-icon" href="/icon-192.png">'));
 });
 
 test('PWA manifest has install identity, standalone display and real required PNG icons', () => {
