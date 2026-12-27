@@ -24,7 +24,7 @@ test('PWA manifest has install identity, standalone display and real required PN
   for (const size of [192, 512]) {
     const icon = manifest.icons.find(item => item.sizes === `${size}x${size}` && item.type === 'image/png');
     assert.ok(icon, `manifest must declare a ${size}px PNG icon`);
-    const filename = path.join(publicDir, icon.src.replace(/^\\//, ''));
+    const filename = path.join(publicDir, icon.src.startsWith('/') ? icon.src.slice(1) : icon.src);
     const bytes = fs.readFileSync(filename);
     assert.ok(bytes.length >= 24, `${icon.src} must contain a PNG image`);
     assert.deepEqual([...bytes.subarray(0, 8)], [137, 80, 78, 71, 13, 10, 26, 10], `${icon.src} must have a PNG signature`);
