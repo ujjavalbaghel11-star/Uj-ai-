@@ -1,7 +1,27 @@
 # UJ AI Cross-Platform — Development Status
 
 Project version: 3.2.19
-Updated: 2026-12-26
+Updated: 2026-12-28
+
+## 2026-12-28 — Latest PWA test and Android CI result verified
+- Re-read branch `fix/package-version-sync-20261224`; its head is `3aca427c9140f45065cfe5239d04170787493c86` (commit message: `fix: normalize PWA icon paths without regex`).
+- GitHub Actions run #399 (`52069317367`) completed with conclusion `success` for that exact head commit.
+- All 12 build steps completed successfully, including dependency install, `npm run check`, `npm test`, Java 21 setup, Android SDK setup, Capacitor Android sync, `assembleDebug`, and artifact upload.
+- Artifact `uj-ai-debug-apk`: ID `17959871388`, 5,928,244 bytes, SHA-256 `0b61a0e8d81be97d7fdf2d5d2b5887232d1777ac6fcabb3b40036b5313d07c2c`; expires 2027-03-27.
+- The immediately preceding run #398 failed; run #399 succeeded after the follow-up PWA icon-path correction. The latest successful run is the verification source.
+- This is a CI-built debug APK artifact, not a signed release, Play Store publication, or physical-device test. No production deployment or merge was performed.
+
+## 2026-12-28 — Cloud storage audit and safe staging decision
+- Read-only Render workspace inventory found two existing web services and **zero** Postgres instances.
+- The existing shared-Postgres PR #23 remains open and Draft; it has not been merged.
+- Do not create a Render Free Postgres database for persistent user chat: current Render documentation says Free Postgres expires 30 days after creation, is limited to 1 GB, and has no backups. It is suitable only for temporary integration testing, not dependable long-term chat history.
+- No database, service, environment variable, deployment, or production data was changed during this audit.
+- A persistent shared database with a backup/restore plan is still required before enabling multi-device cloud sync. Paid resources remain out of scope unless separately approved.
+
+## 2026-12-28 — PWA installability test
+- Confirmed `tests/pwa-installability.test.js` is included in the package `test` script.
+- The test checks Hindi document language, web manifest and Apple home-screen icon links, manifest locale/start URL/scope/standalone display, PNG signatures and declared 192/512 dimensions, and service-worker precache entries.
+- The successful run #399 executed the automated test step, but the repository's public workflow summary does not expose an individual test count. Do not infer a count from the workflow result.
 
 ## 2026-12-26 — Android debug build verified
 - GitHub Actions run #393 completed successfully for branch `fix/package-version-sync-20261224`, head commit `3794a9c16d557c60c9e6a4df61c58948566ee32b`.
