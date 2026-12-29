@@ -81,3 +81,20 @@ test('successful network responses schedule a cache write', async () => {
   await Promise.all(waits);
   assert.equal(worker.cacheWrites.length, 1);
 });
+
+
+test('authenticated API and cross-origin requests bypass the service-worker cache', async () => {
+  for (const url of ['https://uj.example/api/chats', 'https://external.example/assets/app.js']) {
+    const worker = createWorker({
+      networkFetch: async () => { throw new Error('network should not be intercepted'); }
+    });
+    let intercepted = false;
+    worker.listeners.get('fetch')({
+      request: { method: 'GET', url, mode: 'cors' },
+      respondWith: () => { intercepted = true; },
+      waitUntil: () => {}
+    });
+    assert.equal(intercepted, false, `${url} must bypass the service worker`);
+    assert.equal(worker.cacheWrites.length, 0);
+  }
+});
