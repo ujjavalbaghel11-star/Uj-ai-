@@ -253,3 +253,14 @@ Current project package version: 3.2.7.
 - Added `tests/service-worker.test.js` for navigation fallback, missing-asset behavior, and cache-write lifetime; included it in `npm test`.
 - These tests have been committed but have not yet been reported as passing. GitHub Actions run 51733910697 was queued when checked; its result must be reviewed before claiming verification.
 - No production deployment, APK, iOS build, or real-device browser test is claimed.
+
+
+## 2026-12-29 — Service-worker cache boundary regression coverage
+- Added a regression test in `tests/service-worker.test.js` confirming that same-origin `/api/` requests and cross-origin requests are not intercepted or written to the service-worker cache.
+- The test uses the existing worker harness and checks both the absence of `respondWith` interception and zero cache writes.
+- Commit: `58dd5a3ebf608485458c95dad55a2686802389b1` on `fix/package-version-sync-20261224`.
+- Automated verification for this new commit is pending; do not mark the new regression test as passed until its GitHub Actions run completes successfully.
+- Read-only Render inventory on 2026-12-29: two existing web services, both configured to deploy from `main`; no Render Postgres instances found. No service configuration, environment variables, database, deployment, or production data was changed.
+- The open Draft PR #23 still documents an opt-in PostgreSQL adapter and prior CI integration tests, but no hosted staging database or production migration exists. Keep it unmerged until persistent staging storage, backup/restore, and multi-instance verification are complete.
+- Current official Render documentation (checked 2026-12-29) states Free Postgres expires after 30 days, is limited to 1 GB, and has no managed backups; it is unsuitable for durable user chat history.
+- Next: verify CI for this commit, then continue security dependency review and plan a persistent PostgreSQL staging environment without creating paid resources or changing production.
