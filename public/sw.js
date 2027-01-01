@@ -37,27 +37,30 @@ self.addEventListener('fetch', event => {
   const request = event.request;
   const url = new URL(request.url);
 
-  // Only cache the fixed, versioned app shell. Authenticated API calls,
-  // account routes, query-string URLs and third-party requests stay network-only.
+  // Never intercept API or third-party traffic. Navigation requests may use
+  // the cached app shell offline, but their responses are never cached.
   if (
     request.method !== 'GET' ||
     url.origin !== self.location.origin ||
-    url.pathname.startsWith('/api/') ||
-    url.search ||
-    !APP_SHELL_PATHS.has(url.pathname)
+    url.pathname.startsWith('/api/')
   ) return;
+
+  const cacheableAsset = !url.search && APP_SHELL_PATHS.has(url.pathname);
+  if (!cacheableAsset && request.mode !== 'navigate') return;
 
   event.respondWith((async () => {
     try {
       const response = await fetch(request);
-      if (response.ok && response.type !== 'opaque') {
+      if (cacheableAsset && response.ok && response.type !== 'opaque') {
         const copy = response.clone();
         event.waitUntil(caches.open(CACHE_NAME).then(cache => cache.put(request, copy)));
       }
       return response;
     } catch {
-      const cached = await caches.match(request);
-      if (cached) return cached;
+      if (cacheableAsset) {
+        const cached = await caches.match(request);
+        if (cached) return cached;
+      }
 
       // Only navigations may fall back to the app shell. Returning HTML for a
       // missing JS/CSS/image request causes misleading MIME and runtime errors.
