@@ -1,4 +1,4 @@
-const CACHE_NAME = 'uj-ai-shell-v6-offline-routing';
+const CACHE_NAME = 'uj-ai-shell-v7-static-allowlist';
 const APP_SHELL = [
   '/',
   '/index.html',
@@ -13,6 +13,7 @@ const APP_SHELL = [
   '/icon-192.png',
   '/icon-512.png'
 ];
+const APP_SHELL_PATHS = new Set(APP_SHELL);
 
 self.addEventListener('install', event => {
   event.waitUntil(
@@ -36,15 +37,21 @@ self.addEventListener('fetch', event => {
   const request = event.request;
   const url = new URL(request.url);
 
-  // Never cache authenticated API responses or cross-origin requests.
-  if (request.method !== 'GET' || url.origin !== self.location.origin || url.pathname.startsWith('/api/')) return;
+  // Only cache the fixed, versioned app shell. Authenticated API calls,
+  // account routes, query-string URLs and third-party requests stay network-only.
+  if (
+    request.method !== 'GET' ||
+    url.origin !== self.location.origin ||
+    url.pathname.startsWith('/api/') ||
+    url.search ||
+    !APP_SHELL_PATHS.has(url.pathname)
+  ) return;
 
   event.respondWith((async () => {
     try {
       const response = await fetch(request);
-      if (response.ok) {
+      if (response.ok && response.type !== 'opaque') {
         const copy = response.clone();
-        // Keep the service worker alive until the cache write has completed.
         event.waitUntil(caches.open(CACHE_NAME).then(cache => cache.put(request, copy)));
       }
       return response;
