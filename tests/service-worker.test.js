@@ -64,9 +64,9 @@ test('missing offline assets do not receive the HTML app shell', async () => {
   assert.deepEqual(await responsePromise, { kind: 'network-error' });
 });
 
-test('successful network responses schedule a cache write', async () => {
+test('successful app-shell asset responses schedule a cache write', async () => {
   const worker = createWorker({
-    networkFetch: async () => ({ ok: true, clone: () => ({ kind: 'copy' }) })
+    networkFetch: async () => ({ ok: true, type: 'basic', clone: () => ({ kind: 'copy' }) })
   });
   let responsePromise;
   const waits = [];
@@ -82,9 +82,14 @@ test('successful network responses schedule a cache write', async () => {
   assert.equal(worker.cacheWrites.length, 1);
 });
 
-
-test('authenticated API and cross-origin requests bypass the service-worker cache', async () => {
-  for (const url of ['https://uj.example/api/chats', 'https://external.example/assets/app.js']) {
+test('authenticated API, account routes, query URLs and cross-origin requests bypass cache', async () => {
+  const urls = [
+    'https://uj.example/api/chats',
+    'https://uj.example/account/profile',
+    'https://uj.example/index.html?session=private',
+    'https://external.example/assets/app.js'
+  ];
+  for (const url of urls) {
     const worker = createWorker({
       networkFetch: async () => { throw new Error('network should not be intercepted'); }
     });
