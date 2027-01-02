@@ -103,3 +103,19 @@ test('authenticated API, account routes, query URLs and cross-origin requests by
     assert.equal(worker.cacheWrites.length, 0);
   }
 });
+
+
+test('online navigation responses are never written to Cache Storage', async () => {
+  const networkResponse = { ok: true, type: 'basic', clone: () => ({ kind: 'navigation-copy' }) };
+  const worker = createWorker({ networkFetch: async () => networkResponse });
+  let responsePromise;
+  const waits = [];
+  worker.listeners.get('fetch')({
+    request: { method: 'GET', url: 'https://uj.example/account/settings', mode: 'navigate' },
+    respondWith: promise => { responsePromise = promise; },
+    waitUntil: promise => waits.push(promise)
+  });
+  assert.equal(await responsePromise, networkResponse);
+  assert.equal(worker.cacheWrites.length, 0);
+  assert.equal(waits.length, 0);
+});
