@@ -1,7 +1,45 @@
 # UJ AI Cross-Platform — Development Status
 
-Project version: 3.2.12
-Updated: 2026-11-18
+Project version: 3.2.19
+Updated: 2026-12-28
+
+## 2026-12-28 — Latest PWA test and Android CI result verified
+- Re-read branch `fix/package-version-sync-20261224`; its head is `3aca427c9140f45065cfe5239d04170787493c86` (commit message: `fix: normalize PWA icon paths without regex`).
+- GitHub Actions run #399 (`52069317367`) completed with conclusion `success` for that exact head commit.
+- All 12 build steps completed successfully, including dependency install, `npm run check`, `npm test`, Java 21 setup, Android SDK setup, Capacitor Android sync, `assembleDebug`, and artifact upload.
+- Artifact `uj-ai-debug-apk`: ID `17959871388`, 5,928,244 bytes, SHA-256 `0b61a0e8d81be97d7fdf2d5d2b5887232d1777ac6fcabb3b40036b5313d07c2c`; expires 2027-03-27.
+- The immediately preceding run #398 failed; run #399 succeeded after the follow-up PWA icon-path correction. The latest successful run is the verification source.
+- This is a CI-built debug APK artifact, not a signed release, Play Store publication, or physical-device test. No production deployment or merge was performed.
+
+## 2026-12-28 — Cloud storage audit and safe staging decision
+- Read-only Render workspace inventory found two existing web services and **zero** Postgres instances.
+- The existing shared-Postgres PR #23 remains open and Draft; it has not been merged.
+- Do not create a Render Free Postgres database for persistent user chat: current Render documentation says Free Postgres expires 30 days after creation, is limited to 1 GB, and has no backups. It is suitable only for temporary integration testing, not dependable long-term chat history.
+- No database, service, environment variable, deployment, or production data was changed during this audit.
+- A persistent shared database with a backup/restore plan is still required before enabling multi-device cloud sync. Paid resources remain out of scope unless separately approved.
+
+## 2026-12-28 — PWA installability test
+- Confirmed `tests/pwa-installability.test.js` is included in the package `test` script.
+- The test checks Hindi document language, web manifest and Apple home-screen icon links, manifest locale/start URL/scope/standalone display, PNG signatures and declared 192/512 dimensions, and service-worker precache entries.
+- The successful run #399 executed the automated test step, but the repository's public workflow summary does not expose an individual test count. Do not infer a count from the workflow result.
+
+## 2026-12-26 — Android debug build verified
+- GitHub Actions run #393 completed successfully for branch `fix/package-version-sync-20261224`, head commit `3794a9c16d557c60c9e6a4df61c58948566ee32b`.
+- All listed workflow steps completed successfully: dependency install, project syntax checks, automated tests, Java setup, Android SDK setup, Capacitor Android sync, debug APK build, and artifact upload.
+- Uploaded artifact: `uj-ai-debug-apk` (artifact ID `17828556921`, 5,928,240 bytes; SHA-256 `19f22195ffab95dd241b2df77259372a2087787c2ee03bf69fcca4293b795c72`). Artifact expiry: 2027-03-25.
+- This verifies a CI-generated debug APK artifact, not a release-signed APK, Play Store release, installation on a physical phone, or device compatibility.
+- No production deployment or merge was performed.
+
+## 2026-12-26 — PWA and Capacitor compatibility review
+- Confirmed the web entry point links `/manifest.webmanifest`; the manifest declares app identity, start URL, scope, standalone display, Hindi locale, and 192/512 PNG icons.
+- Confirmed the service worker excludes authenticated `/api/` traffic and cross-origin requests from its cache and uses the app shell only for offline navigations.
+- Capacitor dependencies remain on major version 7. Capacitor 9 is available, but its current requirements include Node 24, Xcode 27, and Android Studio 2026.1.4. The current project workflow uses Node 22; a major upgrade without updating and validating the build matrix would be unsafe. Keep v7 until a dedicated compatibility migration is prepared and tested.
+- PWA installation still requires HTTPS (or localhost during development) and successfully served icon assets. No live production URL or cross-device installation test is verified in this run.
+
+# UJ AI Cross-Platform — Development Status
+
+Project version: 3.2.19
+Updated: 2026-12-25
 
 ## v3.2.12 — Original chat background patch
 - Added the exact original `public/images/uj-background.png` asset from the saved background patch; image bytes were copied unchanged.
@@ -206,3 +244,23 @@ Current project package version: 3.2.7.
 - Updated package, health endpoint, Android version metadata, and PWA cache to 3.2.17.
 - Automated tests cover project creation, file persistence, path traversal rejection, listing and deletion.
 - GitHub OAuth/repository sync is not connected yet; it requires a GitHub authorization flow and registered OAuth app configuration. APK is not built because Android SDK/Gradle tooling is not installed in this environment. For actual cloud durability, deploy the server with a persistent database volume.
+
+
+## 2026-12-25 — PWA offline-cache reliability
+- Updated `public/sw.js` to wait for successful cache writes with `event.waitUntil()`, avoiding premature service-worker termination during asset caching.
+- Restricted the offline app-shell fallback to navigation requests. Missing JavaScript, CSS, and image assets now return a network error instead of receiving `index.html` with an incorrect content type.
+- Kept cross-origin requests and all `/api/` requests outside the service-worker cache.
+- Added `tests/service-worker.test.js` for navigation fallback, missing-asset behavior, and cache-write lifetime; included it in `npm test`.
+- These tests have been committed but have not yet been reported as passing. GitHub Actions run 51733910697 was queued when checked; its result must be reviewed before claiming verification.
+- No production deployment, APK, iOS build, or real-device browser test is claimed.
+
+
+## 2026-12-29 — Service-worker cache boundary regression coverage
+- Added a regression test in `tests/service-worker.test.js` confirming that same-origin `/api/` requests and cross-origin requests are not intercepted or written to the service-worker cache.
+- The test uses the existing worker harness and checks both the absence of `respondWith` interception and zero cache writes.
+- Commit: `58dd5a3ebf608485458c95dad55a2686802389b1` on `fix/package-version-sync-20261224`.
+- Automated verification for this new commit is pending; do not mark the new regression test as passed until its GitHub Actions run completes successfully.
+- Read-only Render inventory on 2026-12-29: two existing web services, both configured to deploy from `main`; no Render Postgres instances found. No service configuration, environment variables, database, deployment, or production data was changed.
+- The open Draft PR #23 still documents an opt-in PostgreSQL adapter and prior CI integration tests, but no hosted staging database or production migration exists. Keep it unmerged until persistent staging storage, backup/restore, and multi-instance verification are complete.
+- Current official Render documentation (checked 2026-12-29) states Free Postgres expires after 30 days, is limited to 1 GB, and has no managed backups; it is unsuitable for durable user chat history.
+- Next: verify CI for this commit, then continue security dependency review and plan a persistent PostgreSQL staging environment without creating paid resources or changing production.
